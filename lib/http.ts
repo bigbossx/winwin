@@ -1,4 +1,5 @@
 import { isAuthenticated } from './auth'
+import type { SpaceKind } from './spaces'
 
 // Shared shell for API route handlers: authentication and the error response
 // shape live here, so individual routes contain only domain logic.
@@ -17,9 +18,9 @@ export class ApiError extends Error {
 
 type RouteHandler<C> = (req: Request, ctx: C) => Promise<Response>
 
-export function withAuth<C>(handler: RouteHandler<C>): RouteHandler<C> {
+export function withAuth<C>(handler: RouteHandler<C>, kind: SpaceKind = 'poker'): RouteHandler<C> {
   return async (req, ctx) => {
-    if (!await isAuthenticated()) {
+    if (!await isAuthenticated(kind)) {
       return Response.json({ error: 'Unauthorized' }, { status: 401 })
     }
     try {

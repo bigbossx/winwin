@@ -8,6 +8,7 @@ interface ConfirmModalProps {
   title: string
   description?: string
   confirmLabel?: string
+  cancelLabel?: string
   onConfirm: () => void
   onCancel: () => void
 }
@@ -17,6 +18,7 @@ export default function ConfirmModal({
   title,
   description,
   confirmLabel = 'DELETE',
+  cancelLabel = 'CANCEL',
   onConfirm,
   onCancel,
 }: ConfirmModalProps) {
@@ -48,7 +50,7 @@ export default function ConfirmModal({
           <button
             onClick={onCancel}
             className="text-xs font-medium tracking-widest text-muted hover:text-white border border-border hover:border-white px-4 py-2 transition-colors">
-            CANCEL
+            {cancelLabel}
           </button>
           <button
             onClick={onConfirm}
