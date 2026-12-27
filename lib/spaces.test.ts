@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest'
-import { parseSpaces, spaceForPassword, makeCookie, verifySpaceCookie } from './spaces'
+import { afterEach, describe, it, expect, vi } from 'vitest'
+import { parseSpaces, spaceForPassword, makeCookie, verifySpaceCookie, verifyActiveSpace } from './spaces'
 
 describe('parseSpaces', () => {
   it('parses multiple space:password pairs', () => {
@@ -58,5 +58,23 @@ describe('cookie sign/verify', () => {
   it('returns null for undefined/garbage input', async () => {
     expect(await verifySpaceCookie(undefined, spaces)).toBeNull()
     expect(await verifySpaceCookie('garbage', spaces)).toBeNull()
+  })
+})
+
+describe('verifyActiveSpace', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  it('tells poker and badminton spaces apart, even when they share a name', async () => {
+    vi.stubEnv('SPACES', '周末:poker-pw')
+    vi.stubEnv('BADMINTON_SPACES', '周末:court-pw,球友:other-pw')
+    expect(await verifyActiveSpace(await makeCookie('周末', 'poker-pw'))).toEqual({ name: '周末', kind: 'poker' })
+    expect(await verifyActiveSpace(await makeCookie('周末', 'court-pw'))).toEqual({ name: '周末', kind: 'badminton' })
+    expect(await verifyActiveSpace(await makeCookie('球友', 'poker-pw'))).toBeNull()
+  })
+
+  it('keeps existing poker logins working when no badminton space is configured', async () => {
+    vi.stubEnv('SPACES', 'a:pw')
+    vi.stubEnv('BADMINTON_SPACES', undefined)
+    expect(await verifyActiveSpace(await makeCookie('a', 'pw'))).toEqual({ name: 'a', kind: 'poker' })
   })
 })

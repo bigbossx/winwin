@@ -19,6 +19,15 @@ export function parseSpaces(raw: string | undefined): Map<string, string> {
   return map
 }
 
+// Which side of the site a space belongs to. The password typed at login
+// decides it, and neither side can reach the other.
+export type SpaceKind = 'poker' | 'badminton'
+export const SPACE_KINDS: SpaceKind[] = ['poker', 'badminton']
+
+export function configuredSpaces(kind: SpaceKind): Map<string, string> {
+  return parseSpaces(kind === 'poker' ? process.env.SPACES : process.env.BADMINTON_SPACES)
+}
+
 export function spaceForPassword(pw: string, spaces: Map<string, string>): string | null {
   if (!pw) return null
   for (const [name, password] of spaces) {
@@ -82,14 +91,26 @@ export async function verifySpaceCookie(
   return diff === 0 ? name : null
 }
 
-export const currentSpace = cache(async (): Promise<string | null> => {
+export interface ActiveSpace {
+  name: string
+  kind: SpaceKind
+}
+
+export async function verifyActiveSpace(value: string | undefined): Promise<ActiveSpace | null> {
+  for (const kind of SPACE_KINDS) {
+    const name = await verifySpaceCookie(value, configuredSpaces(kind))
+    if (name) return { name, kind }
+  }
+  return null
+}
+
+export const currentSpace = cache(async (): Promise<ActiveSpace | null> => {
   const store = await cookies()
-  const value = store.get(AUTH_COOKIE)?.value
-  return verifySpaceCookie(value, parseSpaces(process.env.SPACES))
+  return verifyActiveSpace(store.get(AUTH_COOKIE)?.value)
 })
 
-export async function requireSpace(): Promise<string> {
+export async function requireSpace(kind: SpaceKind = 'poker'): Promise<string> {
   const space = await currentSpace()
-  if (!space) throw new Error('No active space')
-  return space
+  if (space?.kind !== kind) throw new Error('No active space')
+  return space.name
 }

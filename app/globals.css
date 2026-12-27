@@ -7,7 +7,17 @@
   --color-accent: #00ff88;
   --color-danger: #ff4444;
   --color-muted: #666666;
-  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+  /* badminton pages */
+  --color-flame: #ff6a3d;
+  --color-cobalt: #1546d6;
+  --color-lemon: #ffe14d;
+  --color-ink: #1a1412;
+  --color-soft: #6b625f;
+  --color-line: #ece7e4;
+  --color-mist: #f7f4f2; /* empty part of a bar */
+  --color-faded: #8b827f; /* losing score */
+  --color-haze: #c9d6ff; /* quiet text on cobalt */
+  --color-alert: #b3261e;
 }
 
 html, body { background-color: #0a0a0a; color: #ffffff; }
@@ -23,3 +33,11 @@ body {
 
 input[type='number']::-webkit-inner-spin-button,
 input[type='number']::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+/* Badminton section: its own poster look; the poker pages keep the dark one. */
+html:has(.badminton), body:has(.badminton) { background-color: #ffffff; }
+.badminton {
+  color: var(--color-ink);
+  font-family: 'Noto Sans SC', system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+.badminton .poster { font-family: 'ZCOOL QingKe HuangYou', 'Noto Sans SC', 'PingFang SC', sans-serif; font-weight: 400; }

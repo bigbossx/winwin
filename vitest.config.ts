@@ -6,6 +6,7 @@ export default defineConfig({
     alias: { '@': path.resolve(__dirname) },
   },
   test: {
-    include: ['lib/**/*.test.ts'],
+    include: ['**/*.test.{ts,tsx}'],
+    exclude: ['node_modules', '.next'],
   },
 })

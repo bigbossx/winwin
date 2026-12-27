@@ -1,0 +1,37 @@
+'use client'
+
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+import CourtPicker from './CourtPicker'
+import type { SavedMatch } from './MatchList'
+import { ErrorText } from './ui'
+import { useSave } from './useSave'
+import { api } from '@/lib/client'
+import { courtOf } from '@/lib/badminton/court'
+import type { MatchInput } from '@/lib/badminton/match'
+import type { Player } from '@/types'
+
+// The recording court again, for correcting one match.
+export default function MatchEditor({ players: initialPlayers, match }: { players: Player[]; match: SavedMatch }) {
+  const router = useRouter()
+  const [players, setPlayers] = useState(initialPlayers)
+  const [court, setCourt] = useState(courtOf(match))
+  const { error, run } = useSave()
+
+  async function save(input: MatchInput) {
+    const ok = await run(() => api('PUT', `/api/badminton/matches/${match.id}`, input))
+    if (ok) {
+      router.push(`/badminton/${match.event_id}`)
+      router.refresh()
+    }
+    return ok
+  }
+
+  return (
+    <>
+      <CourtPicker players={players} onPlayerAdded={p => setPlayers(ps => [p, ...ps])} court={court} onCourtChange={setCourt} onScore={save}
+        editing={{ a: match.score_a, b: match.score_b }} />
+      <ErrorText className="mx-5 mt-4">{error}</ErrorText>
+    </>
+  )
+}

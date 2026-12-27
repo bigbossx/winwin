@@ -29,28 +29,23 @@ function LoginForm() {
   }
 
   return (
-    <div className="min-h-screen bg-bg flex flex-col items-center justify-center">
-      <div className="w-full max-w-xs">
-        <p className="text-accent tracking-widest text-sm mb-8">CHIPINDEX</p>
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <input
-            type="password"
-            value={password}
-            onChange={e => { setPassword(e.target.value); setError(false) }}
-            placeholder="password"
-            autoFocus
-            className={`bg-surface border ${error ? 'border-danger' : 'border-border'} text-white text-sm px-4 py-3 w-full outline-none focus:border-white transition-colors placeholder:text-muted`}
-          />
-          {error && <p className="text-danger text-xs">wrong password</p>}
-          <button
-            type="submit"
-            disabled={loading}
-            className="bg-white text-bg text-xs font-medium tracking-widest py-3 hover:bg-accent transition-colors disabled:opacity-40"
-          >
-            {loading ? '...' : 'ENTER'}
-          </button>
-        </form>
-      </div>
+    <div className="fixed inset-0 bg-white text-black flex items-center justify-center px-6">
+      <form onSubmit={handleSubmit} className="w-full max-w-xs flex flex-col gap-3 font-sans">
+        <label htmlFor="password" className="text-lg font-bold">输入口令</label>
+        <input
+          id="password"
+          type="password"
+          value={password}
+          onChange={e => { setPassword(e.target.value); setError(false) }}
+          autoFocus
+          aria-invalid={error}
+          className={`w-full h-12 px-4 border-2 ${error ? 'border-red-700' : 'border-black'} text-base outline-none focus:ring-2 focus:ring-black`}
+        />
+        {error && <p role="alert" className="text-sm font-bold text-red-700">口令不对，再试一次</p>}
+        <button type="submit" disabled={loading} className="h-12 bg-black text-white text-base font-bold disabled:opacity-40">
+          {loading ? '进入中…' : '进入'}
+        </button>
+      </form>
     </div>
   )
 }
