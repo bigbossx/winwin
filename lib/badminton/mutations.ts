@@ -98,10 +98,11 @@ function cleanPlayerName(name: string): string {
   return trimmed
 }
 
-export async function createPlayer(name: string): Promise<Player> {
+export async function createPlayer(name: string, avatar: unknown = null): Promise<Player> {
   const space = await requireSpace('badminton')
+  if (avatar !== null && !isCharacter(avatar)) throw new ApiError(400, '没有这个角色')
   const cleanName = cleanPlayerName(name)
-  const { data, error } = await db.from('badminton_player').insert({ space, name: cleanName }).select('id, name, avatar, created_at').single()
+  const { data, error } = await db.from('badminton_player').insert({ space, name: cleanName, avatar }).select('id, name, avatar, created_at').single()
   ensure(error, '已经有这个球友了')
   return data as Player
 }

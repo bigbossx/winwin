@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import Icon from './Icon'
 import MatchList, { namesOf, type SavedMatch } from './MatchList'
 import MatchNote from './MatchNote'
 import OutingFields from './OutingFields'
@@ -67,9 +68,9 @@ export default function MatchRecorder({ players: initialPlayers, venues: initial
         <div className="flex items-center gap-2">
           <Link href={back} aria-label="返回" className="shrink-0 inline-flex items-center min-h-12 pr-3 text-xl font-black">←</Link>
           <h1 className="min-w-0 flex-1">
-            <button type="button" aria-expanded={editingOuting} onClick={() => setEditingOuting(o => !o)} className="flex items-center gap-3 min-h-12 max-w-full text-left">
+            <button type="button" title="改日期或球馆" aria-expanded={editingOuting} onClick={() => setEditingOuting(o => !o)} className="flex items-center gap-3 min-h-12 max-w-full text-left">
               <span className="text-lg font-black truncate">{draft.date === todayInChina() ? '今天' : formatDay(draft.date)}，{place}</span>
-              <span className="shrink-0 px-3 py-1 rounded-full bg-white/20 text-sm font-bold">{editingOuting ? '好了' : '改'}</span>
+              <span className="shrink-0 size-9 inline-flex items-center justify-center rounded-full bg-white/20"><Icon name={editingOuting ? 'check' : 'pencil'} className="size-5" /></span>
             </button>
           </h1>
         </div>

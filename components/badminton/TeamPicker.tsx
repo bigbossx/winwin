@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import Avatar from './Avatar'
+import Avatar, { PickedProvider, usePicked } from './Avatar'
+import Icon from './Icon'
 import { namesOf } from './MatchList'
 import NewPlayerInput from './NewPlayerInput'
 import ScorePad from './ScorePad'
@@ -34,6 +35,8 @@ export default function TeamPicker({ players, pairs = [], onPlayersAdded, court,
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
+  // Someone just added is not in what the layout loaded yet.
+  const picked = { ...Object.fromEntries(players.map(p => [p.id, p.avatar ?? null])), ...usePicked() }
   const names = namesOf(players)
   const nameOf = (id: string) => names.get(id) ?? '?'
   const full = isFull(court)
@@ -87,10 +90,10 @@ export default function TeamPicker({ players, pairs = [], onPlayersAdded, court,
   const choosing = !winner || !!editing
   const hint = pairing ? '点一对搭档，整队换上'
     : held ? `点一个人，和${nameOf(held)}换`
-      : full ? '换人：点场上的名字，再点要换的人' : '点名字上场'
+      : !full ? '点名字上场，选齐了再点奖杯' : editing ? '换人：点场上的名字，再点要换的人' : '哪队赢了点奖杯，换人点名字'
 
   return (
-    <>
+    <PickedProvider value={picked}>
       <div className="relative rounded-2xl bg-cobalt overflow-hidden grid grid-cols-2 gap-x-6 lg:gap-x-12 p-4 lg:p-8">
         <Lines />
         {(['a', 'b'] as const).map(side => (
@@ -101,9 +104,9 @@ export default function TeamPicker({ players, pairs = [], onPlayersAdded, court,
             ) : (
               <span key={i} className="min-h-13 lg:min-h-16 flex items-center justify-center rounded-full border-2 border-dashed border-white/70 bg-cobalt text-white text-sm font-bold">空位</span>
             )))}
-            <button type="button" aria-label={`${team(side)}赢了`} aria-pressed={winner === side} disabled={busy} onClick={() => pickWinner(side)}
-              className={`mt-1 min-h-14 lg:min-h-18 rounded-full text-lg lg:text-xl font-black transition active:scale-[.97] ${!winner ? 'bg-lemon text-ink hover:brightness-105' : winner === side ? 'bg-lemon text-ink ring-4 ring-white/50' : 'bg-cobalt text-white ring-2 ring-inset ring-white/60'}`}>
-              {scores ? `${scores[side]} 分` : winner === side ? '赢了' : winner ? '改成这队赢' : '这队赢了'}
+            <button type="button" aria-label={`${team(side)}赢了`} title="这队赢了" aria-pressed={winner === side} disabled={busy} onClick={() => pickWinner(side)}
+              className={`mt-1 flex items-center justify-center min-h-14 lg:min-h-18 rounded-full text-lg lg:text-xl font-black transition active:scale-[.97] ${!full ? 'bg-cobalt text-white/50 ring-2 ring-inset ring-white/25' : !winner ? 'bg-lemon text-ink hover:brightness-105' : winner === side ? 'bg-lemon text-ink ring-4 ring-white/50' : 'bg-cobalt text-white ring-2 ring-inset ring-white/60'}`}>
+              {scores ? `${scores[side]} 分` : <Icon name="trophy" className="size-8" />}
             </button>
           </div>
         ))}
@@ -116,7 +119,7 @@ export default function TeamPicker({ players, pairs = [], onPlayersAdded, court,
               <span key={side} className={`min-h-11 text-center ${i ? 'order-3' : 'order-1'}`}>
                 {court[side].length === 2 && others(side).length > 0 && (
                   <button type="button" aria-label={`${UNNAMED[side]}换搭档`} aria-expanded={pairing === side} onClick={() => { setHeld(null); setPairing(p => (p === side ? null : side)) }}
-                    className={`w-full ${inlineAction}`}>{pairing === side ? '不换了' : '换一对搭档'}</button>
+                    className={`w-full inline-flex items-center justify-center gap-1.5 ${inlineAction}`}>{pairing === side ? '不换了' : <><Icon name="swap" className="size-5" />换搭档</>}</button>
                 )}
               </span>
             ))}
@@ -149,7 +152,7 @@ export default function TeamPicker({ players, pairs = [], onPlayersAdded, court,
         <ScorePad loserName={team(otherSide(winner))} selected={scores && { won: scores[winner], lost: scores[otherSide(winner)] }} busy={busy} onPick={pickScore} />
       )}
       {scores && <button type="button" disabled={busy} onClick={() => submit(scores)} className={`${primaryButton} w-full mt-5`}>{busy ? '保存中…' : '保存修改'}</button>}
-    </>
+    </PickedProvider>
   )
 }
 

@@ -2,6 +2,6 @@ import { withAuth } from '@/lib/http'
 import { createPlayer } from '@/lib/badminton/mutations'
 
 export const POST = withAuth(async (req) => {
-  const { name } = await req.json() as { name: string }
-  return Response.json(await createPlayer(name), { status: 201 })
+  const { name, avatar } = await req.json() as { name: string; avatar?: unknown }
+  return Response.json(await createPlayer(name, avatar), { status: 201 })
 }, 'badminton')
