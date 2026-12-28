@@ -25,7 +25,7 @@ export default function BadmintonNav() {
             <Link key={href} href={href} aria-current={isHere(href) ? 'page' : undefined}
               className={`inline-flex items-center h-full text-base font-bold transition hover:text-white ${isHere(href) ? 'text-white shadow-[inset_0_-4px_0_var(--color-lemon)]' : 'text-haze'}`}>{label}</Link>
           ))}
-          {!recording && <LogoutButton className="ml-auto" />}
+          {!recording && <LogoutButton className="ml-auto -mr-4" />}
           {!recording && <Link href={RECORD} className="inline-flex items-center h-11 px-6 rounded-full bg-flame text-ink font-black transition hover:brightness-110">记一局</Link>}
         </div>
       </nav>

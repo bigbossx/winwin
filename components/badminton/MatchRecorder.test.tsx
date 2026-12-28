@@ -124,7 +124,7 @@ describe('adding a venue', () => {
   it('fills in the place picked from the search', async () => {
     const place = { id: 'p1', name: '徐汇羽毛球馆', address: '徐汇区漕溪路1号', photo_url: 'https://a.com/1.jpg', location: '121.43,31.19' }
     open({ venues: [], outing: { date: '2026-12-27', venueId: '__new__', newVenue: EMPTY_VENUE } })
-    if (!screen.queryByLabelText('球馆名称')) fireEvent.click(screen.getByText('改'))
+    if (!screen.queryByLabelText('球馆名称')) fireEvent.click(screen.getByTitle('改日期或球馆'))
     server.mockResolvedValueOnce([place])
     fireEvent.change(screen.getByLabelText('球馆名称'), { target: { value: '徐汇' } })
     fireEvent.click(await screen.findByText('徐汇羽毛球馆', {}, { timeout: 2000 }))
@@ -138,7 +138,7 @@ describe('adding a venue', () => {
 describe('where and when', () => {
   it('picks the venue with a tap', async () => {
     open({ outing: draftOf('2026-12-27', null) })
-    fireEvent.click(screen.getByText('改'))
+    fireEvent.click(screen.getByTitle('改日期或球馆'))
     tap('老地方')
     tap('阿伟、小林赢了'); tap('16')
     await recorded()
@@ -164,6 +164,19 @@ describe('adding people', () => {
     await screen.findByRole('button', { name: '阿伟、小林赢了' })
     screen.getByRole('button', { name: 'Mia、老陈赢了' })
     expect(server).toHaveBeenCalledTimes(3)
+  })
+
+  it('lets you pick a character for each new person', async () => {
+    server.mockImplementation(async (_m, _p, body) => { const { name, avatar } = body as { name: string; avatar: string }; return { id: name, name, avatar, created_at: '' } })
+    open({ players: people.slice(0, 1), earlier: [] })
+    tap('+ 新球友')
+    fireEvent.change(screen.getByLabelText('新球友名字'), { target: { value: '阿伟 小林 Mia' } })
+    expect(screen.queryByRole('button', { name: '给阿伟选头像' })).toBeNull() // already here
+    tap('恐龙') // for 小林, then on to Mia
+    tap('考拉')
+    tap('添加 3 人')
+    await screen.findByRole('button', { name: '阿伟、小林赢了' })
+    expect(server.mock.calls.map(([, , body]) => body)).toEqual([{ name: '小林', avatar: 'dino' }, { name: 'Mia', avatar: 'koala' }])
   })
 
   it('keeps the names that were not added', async () => {

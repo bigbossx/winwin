@@ -15,3 +15,12 @@ export function characterOf(id: string, picked?: string | null): CharacterKey {
   for (const c of id) hash = (hash * 31 + c.charCodeAt(0)) >>> 0
   return CHARACTER_KEYS[hash % CHARACTER_KEYS.length]
 }
+
+// Characters for people about to be added: what was picked for them, else one
+// nobody has yet, so a group doesn't end up as five tigers.
+export function suggestCharacters(count: number, used: CharacterKey[], picks: (CharacterKey | undefined)[] = []): CharacterKey[] {
+  const taken = new Set([...used, ...picks])
+  const free = CHARACTER_KEYS.filter(key => !taken.has(key))
+  let next = 0
+  return Array.from({ length: count }, (_, i) => picks[i] ?? free[next++] ?? CHARACTER_KEYS[i % CHARACTER_KEYS.length])
+}

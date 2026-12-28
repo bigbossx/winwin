@@ -1,35 +1,55 @@
 'use client'
 
 import { useState } from 'react'
+import { usePicked } from './Avatar'
+import { Portrait } from './Character'
 import { ErrorText, fieldClass } from './ui'
 import { useSave } from './useSave'
 import { api } from '@/lib/client'
+import { CHARACTER_KEYS, characterOf, CHARACTERS, suggestCharacters, type CharacterKey } from '@/lib/badminton/characters'
 import { splitNames } from '@/lib/badminton/names'
 import type { Player } from '@/lib/badminton/player'
 
-// Adds one person, or everyone in a pasted list of names.
+// Adds one person, or everyone in a pasted list of names, each with a character.
 export default function NewPlayerInput({ players, onAdded }: {
   players: Player[]
   onAdded: (players: Player[]) => void // includes people who were already there
 }) {
   const [text, setText] = useState<string | null>(null) // null = closed
   const { busy, error, setError, run } = useSave()
+  const [picks, setPicks] = useState<(CharacterKey | undefined)[]>([]) // by position among the new names
+  const [current, setCurrent] = useState(0) // whose character is being picked
+  const picked = usePicked()
   const names = splitNames(text ?? '')
+  const knownAs = (name: string) => players.find(p => p.name.toLowerCase() === name.toLowerCase())
+  const fresh = names.filter(name => !knownAs(name))
+  const characters = suggestCharacters(Math.max(fresh.length, 1), players.map(p => characterOf(p.id, picked[p.id])), picks)
+  const active = Math.min(current, characters.length - 1)
 
   async function add() {
     const done: Player[] = []
     const ok = await run(async () => {
       for (const name of names) {
-        const known = players.find(p => p.name.toLowerCase() === name.toLowerCase())
-        done.push(known ?? await api<Player>('POST', '/api/badminton/players', { name }))
+        done.push(knownAs(name) ?? await api<Player>('POST', '/api/badminton/players', { name, avatar: characters[fresh.indexOf(name)] }))
       }
     })
     if (done.length) onAdded(done)
-    setText(ok ? null : names.slice(done.length).join(' ')) // keep what's left for another try
+    // Keep what's left for another try.
+    const left = names.slice(done.length)
+    setText(ok ? null : left.join(' '))
+    setPicks(ok ? [] : characters.slice(fresh.findIndex(name => left.includes(name))))
+    setCurrent(0)
+  }
+
+  function pick(key: CharacterKey) {
+    setPicks(Array.from({ length: Math.max(picks.length, active + 1) }, (_, i) => (i === active ? key : picks[i])))
+    if (active < fresh.length - 1) setCurrent(active + 1) // on to the next person
   }
 
   function close() {
     setText(null)
+    setPicks([])
+    setCurrent(0)
     setError('')
   }
 
@@ -49,6 +69,21 @@ export default function NewPlayerInput({ players, onAdded }: {
           {busy ? '添加中…' : names.length > 1 ? `添加 ${names.length} 人` : '添加'}
         </button>
         <button type="button" aria-label="取消添加" onClick={close} className="min-h-11 px-2">✕</button>
+      </div>
+      {fresh.length > 1 && (
+        <div className="flex flex-wrap gap-2 pt-3">
+          {fresh.map((name, i) => (
+            <button key={i} type="button" aria-label={`给${name}选头像`} aria-pressed={i === active} onClick={() => setCurrent(i)}
+              className={`inline-flex items-center gap-2 min-h-11 pl-1.5 pr-4 rounded-full text-sm font-bold ${i === active ? 'bg-ink text-white' : 'bg-white'}`}><Portrait character={characters[i]} className="size-8 rounded-full" />{name}</button>
+          ))}
+        </div>
+      )}
+      <p className="pt-3 pb-1.5 text-sm text-soft">{fresh.length > 1 ? `给${fresh[active]}选头像` : '选头像'}</p>
+      <div className="grid grid-cols-6 gap-1.5 max-w-md">
+        {CHARACTER_KEYS.map(key => (
+          <button key={key} type="button" aria-label={CHARACTERS[key]} aria-pressed={characters[active] === key} disabled={busy} onClick={() => pick(key)}
+            className={`flex justify-center rounded-xl p-1.5 transition active:scale-95 ${characters[active] === key ? 'bg-lemon' : 'bg-white hover:bg-haze'}`}><Portrait character={key} className="size-10 rounded-full" /></button>
+        ))}
       </div>
       <ErrorText className="pt-2">{error}</ErrorText>
     </div>

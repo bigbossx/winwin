@@ -7,21 +7,25 @@ import { Band, Empty, primaryButton, wrap } from '@/components/badminton/ui'
 import { computeAbilities } from '@/lib/badminton/ability'
 import { groupDays } from '@/lib/badminton/days'
 import { computeStats } from '@/lib/badminton/stats'
+import { currentSpace } from '@/lib/spaces'
 import { getOutings, getMatches, getPlayers } from '@/lib/badminton/queries'
 
 export const dynamic = 'force-dynamic'
 
 export default async function BadmintonPage() {
-  const [outings, matches, players] = await Promise.all([getOutings(), getMatches(), getPlayers()])
+  const [space, outings, matches, players] = await Promise.all([currentSpace(), getOutings(), getMatches(), getPlayers()])
   const days = groupDays(outings, matches)
   const top = computeAbilities(players, matches).rated.slice(0, 3)
   const totals = [[days.length, '天'], [matches.length, '局'], [computeStats(players, matches).length, '人']] as const
 
   return (
     <>
-      <Band className="pt-8 pb-8 lg:py-12 grid items-center gap-8 lg:grid-cols-[1fr_auto]">
-        {/* Bigger screens have it in the nav. */}
-        <LogoutButton className="lg:hidden absolute top-1 right-4 sm:right-6" />
+      <Band className="pt-2 pb-8 lg:py-12 grid items-center gap-8 lg:grid-cols-[1fr_auto]">
+        {/* Bigger screens have the nav up here. */}
+        <div className="lg:hidden -mb-5 flex items-center justify-between gap-4">
+          <span className="text-sm font-bold truncate">{space?.name}</span>
+          <LogoutButton className="shrink-0 -mr-2.5" />
+        </div>
         {matches.length ? (
           <div>
             <h1 className="text-base font-bold text-haze">我们一起打了</h1>
@@ -32,7 +36,7 @@ export default async function BadmintonPage() {
         ) : (
           <div>
             <h1 className="poster text-[48px] lg:text-[72px] leading-tight">来，记第一局</h1>
-            <Link href="/badminton/record" className={`${primaryButton} mt-5`}>记一局</Link>
+            <Link href="/badminton/record" className={`${primaryButton} mt-5 max-lg:hidden`}>记一局</Link>
           </div>
         )}
         {top.length > 0 && (
