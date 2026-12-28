@@ -13,7 +13,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push, refresh: vi.fn() }
 
 const server = vi.mocked(api)
 const people = ['阿伟', '小林', 'Mia', '老陈', '大刘'].map(name => ({ id: name, name, created_at: '' }))
-const venue = { id: 'v1', name: '老地方', address: null, photo_url: null, meituan_url: null }
+const venue = { id: 'v1', name: '老地方', address: null, photo_url: null }
 const last = { a1: '阿伟', a2: '小林', b1: 'Mia', b2: '老陈', score_a: 21, score_b: 17 }
 
 const tap = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
@@ -98,7 +98,7 @@ describe('adding a venue', () => {
     tap('阿伟、小林赢了'); tap('16')
     await screen.findByText('刚记了 1 局')
     const { id: _, ...picked } = place
-    expect(server).toHaveBeenCalledWith('POST', '/api/badminton/venues', { ...picked, meituan_url: null })
+    expect(server).toHaveBeenCalledWith('POST', '/api/badminton/venues', picked)
   })
 })
 
@@ -203,22 +203,23 @@ describe('adding people', () => {
   })
 })
 
-describe('typing results', () => {
-  it('saves the lines it understands, in order, and keeps the others', async () => {
+describe('highlights', () => {
+  it('attaches a note to the game just recorded', async () => {
     open()
-    tap('打字记')
-    const box = screen.getByRole('textbox')
-    fireEvent.change(box, { target: { value: '阿伟小林 21 13 mia老陈\n阿伟张三 21 5 Mia大刘\n大刘赢老陈 21:15' } })
-    tap('记下这 2 局')
-    await screen.findByText('刚记了 2 局')
-    expect(saves().map(m => (m as typeof last).score_b)).toEqual([13, 15])
-    await waitFor(() => expect((box as HTMLTextAreaElement).value).toBe('阿伟张三 21 5 Mia大刘'))
+    tap('阿伟、小林赢了'); tap('打到加分'); tap('24')
+    await screen.findByText('打到加分才赢')
+    tap('记一笔高光时刻')
+    server.mockResolvedValueOnce({ note: '连救三个赛点' })
+    fireEvent.change(screen.getByLabelText('高光时刻'), { target: { value: '连救三个赛点' } })
+    tap('记下')
+    await screen.findByText('连救三个赛点')
+    expect(server).toHaveBeenLastCalledWith('PUT', '/api/badminton/matches/m1/note', { note: '连救三个赛点' })
   })
 })
 
 describe('correcting a match', () => {
   it('saves only on 保存修改, and can turn the result around', async () => {
-    render(<MatchEditor players={people} match={{ id: 'm9', event_id: 'e1', ...last }} />)
+    render(<MatchEditor players={people} match={{ id: 'm9', event_id: 'e1', note: null, ...last }} />)
     tap('其实是他们赢了')
     tap('12')
     expect(server).not.toHaveBeenCalled()

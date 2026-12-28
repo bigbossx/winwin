@@ -26,7 +26,6 @@ create table if not exists badminton_venue (
 
 -- For databases created with an earlier version of this file.
 alter table badminton_venue add column if not exists photo_url text;
-alter table badminton_venue add column if not exists meituan_url text;
 
 -- ── events (one outing: a date at a venue) ───────────────────────
 -- Created automatically when the first match of an outing is recorded.
@@ -58,6 +57,8 @@ create table if not exists badminton_match (
   check (score_a <> score_b),
   check ((a2 is null) = (b2 is null))
 );
+-- For databases created with an earlier version of this file.
+alter table badminton_match add column if not exists note text;
 
 create index if not exists idx_be_space on badminton_event(space, date);
 create index if not exists idx_be_venue on badminton_event(venue_id);

@@ -4,15 +4,11 @@ export interface VenueInput {
   name: string
   address: string | null
   photo_url: string | null
-  meituan_url: string | null
 }
 
-export type Place = Pick<VenueInput, 'name' | 'address' | 'photo_url'> & { id: string }
+export type Place = VenueInput & { id: string }
 
-export const EMPTY_VENUE: VenueInput = { name: '', address: null, photo_url: null, meituan_url: null }
-
-// Meituan's share button copies a sentence with the link somewhere inside it.
-export const findLink = (text: string): string | null => text.match(/https?:\/\/[\w\-.~:/?#@!$&*+,;=%]+/)?.[0] ?? null
+export const EMPTY_VENUE: VenueInput = { name: '', address: null, photo_url: null }
 
 // Amap sends [] instead of leaving an empty field out.
 const str = (value: unknown) => (typeof value === 'string' ? value : '')
