@@ -20,6 +20,8 @@ export default async function BadmintonPage() {
   return (
     <>
       <Band className="pt-8 pb-8 lg:py-12 grid items-center gap-8 lg:grid-cols-[1fr_auto]">
+        {/* Bigger screens have it in the nav. */}
+        <LogoutButton className="lg:hidden absolute top-1 right-4 sm:right-6" />
         {matches.length ? (
           <div>
             <h1 className="text-base font-bold text-haze">我们一起打了</h1>
@@ -52,7 +54,6 @@ export default async function BadmintonPage() {
         {days.length === 0 && <Empty>打完球来记第一局，这里就有战报了</Empty>}
         <DayList days={days} players={players} />
       </div>
-      <div className="pt-10 text-center"><LogoutButton /></div>
     </>
   )
 }
