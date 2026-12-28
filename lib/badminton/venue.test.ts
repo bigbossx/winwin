@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { amapLinks, isLocation, toPlaces } from './venue'
+import { amapLinks, isLocation, largePhoto, toPlaces } from './venue'
 
 describe('toPlaces', () => {
   it('takes the first photo over https and puts the district before the address', () => {
@@ -26,5 +26,12 @@ describe('amapLinks', () => {
   })
   it('falls back to a search', () => {
     expect(amapLinks({ ...venue, location: null })).toEqual({ show: expect.stringContaining('search?keyword='), go: null })
+  })
+})
+
+describe('largePhoto', () => {
+  it('asks Amap for the large one and leaves other addresses alone', () => {
+    expect(largePhoto('https://store.is.autonavi.com/showpic/ab12')).toBe('https://store.is.autonavi.com/showpic/ab12?type=pic')
+    for (const url of ['https://store.is.autonavi.com/showpic/ab12?type=pic', 'https://a.com/1.jpg', null]) expect(largePhoto(url)).toBe(url)
   })
 })

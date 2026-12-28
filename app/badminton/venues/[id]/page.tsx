@@ -5,10 +5,9 @@ import DayList from '@/components/badminton/DayList'
 import Standings from '@/components/badminton/Standings'
 import { Empty, PageHeader, primaryButton, quietButton, Section, wrap } from '@/components/badminton/ui'
 import VenueMap from '@/components/badminton/VenueMap'
-import VenuePhoto from '@/components/badminton/VenuePhoto'
 import { groupDays } from '@/lib/badminton/days'
 import { computeStats } from '@/lib/badminton/stats'
-import { amapLinks } from '@/lib/badminton/venue'
+import { amapLinks, largePhoto } from '@/lib/badminton/venue'
 import { getOutings, getMatches, getVenues, getPlayers } from '@/lib/badminton/queries'
 
 export const dynamic = 'force-dynamic'
@@ -23,14 +22,11 @@ export default async function VenuePage({ params }: { params: Promise<{ id: stri
 
   return (
     <>
-      <PageHeader back={{ href: '/badminton/venues', label: '球馆' }} title={venue.name} sub={venue.address ?? undefined}>
+      <PageHeader back={{ href: '/badminton/venues', label: '球馆' }} title={venue.name} sub={venue.address ?? undefined} photo={largePhoto(venue.photo_url)}>
         <a href={links.go ?? links.show} target="_blank" rel="noreferrer" className={primaryButton}>{links.go ? '导航过去' : '在高德里找'}</a>
       </PageHeader>
       <div className={`${wrap} pt-5 flex flex-col gap-6`}>
-      <div className={`grid gap-4 ${venue.photo_url && venue.location ? 'lg:grid-cols-[1fr_2fr]' : ''}`}>
-        {venue.location && <div className="lg:order-2"><VenueMap locations={[venue.location]} href={links.show} label={`在高德地图里看${venue.name}`} /></div>}
-        <VenuePhoto url={venue.photo_url} className="w-full h-48 lg:h-full lg:max-h-80 rounded-2xl" />
-      </div>
+      {venue.location && <VenueMap locations={[venue.location]} href={links.show} label={`在高德地图里看${venue.name}`} />}
       <Section title={`来过 ${days.length} 天`}>
         {days.length ? <DayList days={days} players={players} /> : <Empty>还没在这里打过</Empty>}
       </Section>

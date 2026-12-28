@@ -21,6 +21,11 @@ export function isLocation(text: unknown): text is string {
   return Math.abs(lng) <= 180 && Math.abs(lat) <= 90
 }
 
+// Amap's photos are 500 wide unless asked for the large one, 1200 wide.
+export function largePhoto(url: string | null): string | null {
+  return url && /^https:\/\/store\.is\.autonavi\.com\/showpic\/\w+$/.test(url) ? `${url}?type=pic` : url
+}
+
 // What the pins on a map of several venues are called. Amap allows one character.
 export const MAP_LABELS = '123456789'
 

@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import LogoutButton from './LogoutButton'
 import { wrap } from './ui'
 
 const LINKS = [
@@ -18,13 +19,14 @@ export default function BadmintonNav() {
   const recording = pathname.endsWith('/record')
   return (
     <>
-      <nav aria-label="羽毛球" className="hidden lg:block bg-cobalt text-white">
+      <nav aria-label="羽毛球" className="hidden lg:block relative z-10 text-white">
         <div className={`${wrap} flex items-center gap-8 h-16`}>
           {LINKS.map(({ href, label }) => (
             <Link key={href} href={href} aria-current={isHere(href) ? 'page' : undefined}
               className={`inline-flex items-center h-full text-base font-bold transition hover:text-white ${isHere(href) ? 'text-white shadow-[inset_0_-4px_0_var(--color-lemon)]' : 'text-haze'}`}>{label}</Link>
           ))}
-          {!recording && <Link href={RECORD} className="ml-auto inline-flex items-center h-11 px-6 rounded-full bg-flame text-ink font-black transition hover:brightness-110">记一局</Link>}
+          {!recording && <LogoutButton className="ml-auto" />}
+          {!recording && <Link href={RECORD} className="inline-flex items-center h-11 px-6 rounded-full bg-flame text-ink font-black transition hover:brightness-110">记一局</Link>}
         </div>
       </nav>
       {!recording && (

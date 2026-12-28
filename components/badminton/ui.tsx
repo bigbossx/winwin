@@ -10,33 +10,46 @@ export const fieldClass = 'w-full min-h-12 px-4 rounded-xl border-2 border-line 
 export const inlineAction = 'min-h-11 text-sm font-bold text-cobalt hover:underline underline-offset-4'
 export const textLink = `inline-flex items-center ${inlineAction}`
 
-// Blue like the court, edge to edge, with its lines running off the corner.
-export function Band({ children, className = '' }: { children: React.ReactNode; className?: string }) {
+// On big screens the header starts at the top of the page, behind the nav (h-16).
+export const underNav = 'lg:-mt-16 lg:pt-16'
+
+// Edge to edge: a photo, or blue like the court with its lines running off the corner.
+export function Band({ children, className = '', photo }: { children: React.ReactNode; className?: string; photo?: string | null }) {
   return (
-    <header className="relative overflow-hidden bg-cobalt text-white">
-      <svg aria-hidden viewBox="0 0 1340 610" className="absolute -right-40 -top-16 w-[720px] lg:w-[1000px] rotate-[-16deg] fill-none stroke-white opacity-10 lg:opacity-20" strokeWidth="7">
-        <path d="M4 4H1336V606H4ZM4 50H1336M4 560H1336M80 4V606M1260 4V606M472 4V606M868 4V606M4 305H472M868 305H1336" />
-        <path d="M670-30V640" strokeWidth="12" />
-      </svg>
+    <header className={`relative overflow-hidden bg-cobalt text-white ${underNav}`}>
+      {photo ? (
+        <>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={photo} alt="" referrerPolicy="no-referrer" className="absolute inset-0 size-full object-cover" />
+          {/* Keeps white text readable on any photo. */}
+          <div className="absolute inset-0 bg-linear-to-t from-ink/90 via-ink/50 to-ink/30 lg:via-ink/25 lg:via-60% lg:to-ink/95" />
+        </>
+      ) : (
+        <svg aria-hidden viewBox="0 0 1340 610" className="absolute -right-40 -top-16 lg:top-0 w-[720px] lg:w-[1000px] rotate-[-16deg] fill-none stroke-white opacity-10 lg:opacity-20" strokeWidth="7">
+          <path d="M4 4H1336V606H4ZM4 50H1336M4 560H1336M80 4V606M1260 4V606M472 4V606M868 4V606M4 305H472M868 305H1336" />
+          <path d="M670-30V640" strokeWidth="12" />
+        </svg>
+      )}
       <div className={`relative ${wrap} ${className}`}>{children}</div>
     </header>
   )
 }
 
-export function BackLink({ href, label }: { href: string; label: string }) {
-  return <Link href={href} className="inline-flex items-center min-h-11 text-sm font-bold text-haze hover:text-white">← {label}</Link>
+export function BackLink({ href, label, onPhoto }: { href: string; label: string; onPhoto?: boolean }) {
+  return <Link href={href} className={`inline-flex items-center min-h-11 text-sm font-bold hover:text-white ${onPhoto ? 'mb-2 px-4 rounded-full bg-ink/70 text-white' : 'text-haze'}`}>← {label}</Link>
 }
 
-export function PageHeader({ back, title, sub, children }: {
+export function PageHeader({ back, title, sub, photo, children }: {
   back?: { href: string; label: string }
   title: string
   sub?: string
+  photo?: string | null
   children?: React.ReactNode
 }) {
   return (
-    <Band className={`${back ? 'pt-2' : 'pt-8 lg:pt-10'} pb-8 lg:pb-10 flex flex-wrap items-end justify-between gap-x-8 gap-y-5`}>
+    <Band photo={photo} className={`${back ? 'pt-2' : 'pt-8 lg:pt-10'} pb-8 lg:pb-10 ${photo ? 'min-h-72 lg:min-h-96' : ''} flex flex-wrap content-end items-end justify-between gap-x-8 gap-y-5`}>
       <div className="min-w-0">
-        {back && <BackLink {...back} />}
+        {back && <BackLink {...back} onPhoto={!!photo} />}
         <h1 className="poster text-[40px] lg:text-[56px] leading-[1.1] break-words">{title}</h1>
         {sub && <p className="text-base text-haze mt-2 break-words">{sub}</p>}
       </div>
