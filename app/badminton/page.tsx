@@ -2,28 +2,28 @@ import Link from 'next/link'
 import Avatar from '@/components/badminton/Avatar'
 import DayList from '@/components/badminton/DayList'
 import LogoutButton from '@/components/badminton/LogoutButton'
+import Shuttlecock from '@/components/badminton/Shuttlecock'
 import Radar from '@/components/badminton/Radar'
 import { Band, Empty, primaryButton, wrap } from '@/components/badminton/ui'
 import { computeAbilities } from '@/lib/badminton/ability'
 import { groupDays } from '@/lib/badminton/days'
 import { computeStats } from '@/lib/badminton/stats'
-import { currentSpace } from '@/lib/spaces'
 import { getOutings, getMatches, getPlayers } from '@/lib/badminton/queries'
 
 export const dynamic = 'force-dynamic'
 
 export default async function BadmintonPage() {
-  const [space, outings, matches, players] = await Promise.all([currentSpace(), getOutings(), getMatches(), getPlayers()])
+  const [outings, matches, players] = await Promise.all([getOutings(), getMatches(), getPlayers()])
   const days = groupDays(outings, matches)
   const top = computeAbilities(players, matches).rated.slice(0, 3)
   const totals = [[days.length, '天'], [matches.length, '局'], [computeStats(players, matches).length, '人']] as const
 
   return (
     <>
-      <Band className="pt-2 pb-8 lg:py-12 grid items-center gap-8 lg:grid-cols-[1fr_auto]">
+      <Band className="pt-3 pb-8 lg:py-12 grid items-center gap-8 lg:grid-cols-[1fr_auto]">
         {/* Bigger screens have the nav up here. */}
-        <div className="lg:hidden -mb-5 flex items-center justify-between gap-4">
-          <span className="text-sm font-bold truncate">{space?.name}</span>
+        <div className="lg:hidden -mb-5 flex items-center justify-between">
+          <Shuttlecock className="size-10 -ml-1" />
           <LogoutButton className="shrink-0 -mr-2.5" />
         </div>
         {matches.length ? (
