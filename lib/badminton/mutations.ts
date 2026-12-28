@@ -4,7 +4,7 @@ import { requireSpace } from '@/lib/spaces'
 import type { Player } from '@/types'
 import { playerIds, validateMatch, type MatchInput } from './match'
 import type { Venue } from './queries'
-import { findLink, type VenueInput } from './venue'
+import type { VenueInput } from './venue'
 
 // All badminton writes. Input is validated here, not in the API routes.
 
@@ -128,6 +128,15 @@ export async function updateMatch(id: string, input: MatchInput): Promise<void> 
   ensure(error)
 }
 
+// Kept apart from updateMatch, so correcting a score leaves the note alone.
+export async function noteMatch(id: string, text: string): Promise<string | null> {
+  await requireOwnMatch(id)
+  const note = text?.trim().slice(0, 200) || null
+  const { error } = await db.from('badminton_match').update({ note }).eq('id', id)
+  ensure(error)
+  return note
+}
+
 export async function deleteMatch(id: string): Promise<void> {
   await requireOwnMatch(id)
   const { error } = await db.from('badminton_match').update({ deleted_at: now() }).eq('id', id)
@@ -149,9 +158,8 @@ export async function deleteOuting(id: string): Promise<void> {
 function cleanVenue(input: VenueInput): VenueInput {
   const name = input.name?.trim()
   if (!name) throw new ApiError(400, '请填写球馆名称')
-  const meituan_url = findLink(input.meituan_url ?? '')
-  if (input.meituan_url?.trim() && !meituan_url) throw new ApiError(400, '美团链接里没找到网址')
-  return { name, address: input.address?.trim() || null, photo_url: findLink(input.photo_url ?? ''), meituan_url }
+  const photo_url = input.photo_url?.startsWith('https://') ? input.photo_url : null
+  return { name, address: input.address?.trim() || null, photo_url }
 }
 
 export async function createVenue(input: VenueInput): Promise<Venue> {

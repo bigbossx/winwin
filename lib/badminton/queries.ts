@@ -19,6 +19,7 @@ export interface Outing {
 export interface Match extends MatchResult {
   id: string
   event_id: string
+  note: string | null // a highlight someone wrote down
 }
 
 // Badminton keeps its own player list, per space, apart from the poker players.
@@ -29,7 +30,7 @@ export const getPlayers = cache(async (): Promise<Player[]> => {
   return (data ?? []) as Player[]
 })
 
-const VENUE_COLS = 'id, name, address, photo_url, meituan_url'
+const VENUE_COLS = 'id, name, address, photo_url'
 const OUTING_COLS = `id, date, venue:badminton_venue(${VENUE_COLS})` as const
 
 export async function getVenues(): Promise<Venue[]> {
@@ -54,7 +55,7 @@ export async function getOuting(id: string): Promise<Outing | null> {
   return data as unknown as Outing | null
 }
 
-const MATCH_COLS = 'id, event_id, a1, a2, b1, b2, score_a, score_b, created_at, badminton_event!inner(date)'
+const MATCH_COLS = 'id, event_id, a1, a2, b1, b2, score_a, score_b, note, created_at, badminton_event!inner(date)'
 type MatchRow = Omit<Match, 'date'> & { badminton_event: { date: string } }
 
 const toMatch = ({ badminton_event, ...match }: MatchRow): Match => ({ ...match, date: badminton_event.date })

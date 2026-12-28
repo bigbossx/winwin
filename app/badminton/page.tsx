@@ -17,6 +17,7 @@ export default async function BadmintonPage() {
   const latest = outings.find(o => matches.some(m => m.event_id === o.id))
   const latestMatches = matches.filter(m => m.event_id === latest?.id)
   const last = latestMatches[0]
+  const noted = matches.filter(m => m.note).slice(0, 3)
 
   const people = (side: Side, ids: (string | null)[]) => {
     const team = ids.filter(id => id !== null)
@@ -45,6 +46,7 @@ export default async function BadmintonPage() {
           <MatchList matches={latestMatches.slice(0, 5)} names={names} />
         </Section>
       )}
+      {noted.length > 0 && <Section title="高光时刻"><MatchList matches={noted} names={names} /></Section>}
       <Section title="排行" action={<Link href="/badminton/players" className={textLink}>全部球友</Link>}><Standings stats={computeStats(players, matches)} /></Section>
       <div className="px-5 pt-10 text-center"><LogoutButton /></div>
     </>

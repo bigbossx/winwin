@@ -11,7 +11,7 @@ export default function VenueEditForm({ venue: { id, ...initial } }: { venue: Ve
   const [venue, setVenue] = useState<VenueInput>(initial)
   return (
     <EditForm doneHref={`/badminton/venues/${id}`} onSave={() => api('PUT', `/api/badminton/venues/${id}`, venue)}>
-      <VenueFields value={venue} onChange={setVenue} />
+      <VenueFields value={venue} onChange={setVenue} editing />
     </EditForm>
   )
 }

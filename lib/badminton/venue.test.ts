@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { findLink, toPlaces } from './venue'
+import { toPlaces } from './venue'
 
 describe('toPlaces', () => {
   it('takes the first photo over https and puts the district before the address', () => {
@@ -8,12 +8,5 @@ describe('toPlaces', () => {
   })
   it('copes with missing fields', () => {
     expect(toPlaces([{ id: '1', name: '球馆', address: [], photos: [] }])).toEqual([{ id: '1', name: '球馆', address: null, photo_url: null }])
-  })
-})
-
-describe('findLink', () => {
-  it('finds the link inside shared text', () => {
-    expect(findLink('【某某羽毛球馆】http://dpurl.cn/AbC12，快来看看')).toBe('http://dpurl.cn/AbC12')
-    expect(findLink('没有链接')).toBeNull()
   })
 })
