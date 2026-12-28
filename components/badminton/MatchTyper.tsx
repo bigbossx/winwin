@@ -7,8 +7,9 @@ import { parseMatchLine, type MatchInput } from '@/lib/badminton/match'
 import type { Player } from '@/types'
 
 // One game per line, the way people report scores in a group chat.
-export default function MatchTyper({ players, onSave }: {
+export default function MatchTyper({ players, suggested, onSave }: {
   players: Player[]
+  suggested: Player[] // names to tap instead of typing
   onSave: (matches: MatchInput[]) => Promise<number> // resolves to how many were saved, in order
 }) {
   const [text, setText] = useState('')
@@ -33,7 +34,7 @@ export default function MatchTyper({ players, onSave }: {
           placeholder={'阿伟小林 21 17 Mia老陈\n大刘赢阿杰 21:15'}
           className="block w-full px-4 py-3 bg-white text-lg leading-relaxed outline-none resize-none placeholder:text-faded" />
         <div className="flex flex-wrap gap-1.5 mt-3">
-          {players.slice(0, 12).map(p => (
+          {suggested.slice(0, 12).map(p => (
             <button key={p.id} type="button" onClick={() => setText(t => t + p.name)} className="min-h-11 px-3 bg-ink text-white text-sm font-bold">{p.name}</button>
           ))}
         </div>

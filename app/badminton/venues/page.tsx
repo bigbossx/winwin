@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { PageHeader, Empty } from '@/components/badminton/ui'
+import VenuePhoto from '@/components/badminton/VenuePhoto'
 import { getOutings, getVenues } from '@/lib/badminton/queries'
 
 export const dynamic = 'force-dynamic'
@@ -17,7 +18,8 @@ export default async function VenuesPage() {
         {rows.length === 0 && <Empty>记比赛时填上球馆，就会出现在这里</Empty>}
         {rows.map(({ venue, count }) => (
           <Link key={venue.id} href={`/badminton/venues/${venue.id}`} className="flex items-center justify-between gap-3 border-t-2 border-line py-3">
-            <span className="min-w-0">
+            <VenuePhoto url={venue.photo_url} className="size-14" />
+            <span className="min-w-0 flex-1">
               <span className="block font-bold break-words">{venue.name}</span>
               {venue.address && <span className="block text-sm text-soft break-words">{venue.address}</span>}
             </span>

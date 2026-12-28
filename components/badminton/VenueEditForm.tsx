@@ -1,18 +1,17 @@
 'use client'
 
 import { useState } from 'react'
-import EditForm, { labelClass } from './EditForm'
-import { fieldClass } from './ui'
+import EditForm from './EditForm'
+import VenueFields from './VenueFields'
 import { api } from '@/lib/client'
 import type { Venue } from '@/lib/badminton/queries'
+import type { VenueInput } from '@/lib/badminton/venue'
 
-export default function VenueEditForm({ venue }: { venue: Venue }) {
-  const [name, setName] = useState(venue.name)
-  const [address, setAddress] = useState(venue.address ?? '')
+export default function VenueEditForm({ venue: { id, ...initial } }: { venue: Venue }) {
+  const [venue, setVenue] = useState<VenueInput>(initial)
   return (
-    <EditForm doneHref={`/badminton/venues/${venue.id}`} onSave={() => api('PUT', `/api/badminton/venues/${venue.id}`, { name, address: address || null })}>
-      <label className={labelClass}>球馆名称<input type="text" required value={name} onChange={e => setName(e.target.value)} className={`${fieldClass} mt-1.5`} /></label>
-      <label className={labelClass}>位置（可不填）<input type="text" value={address} onChange={e => setAddress(e.target.value)} placeholder="例如 徐汇区" className={`${fieldClass} mt-1.5`} /></label>
+    <EditForm doneHref={`/badminton/venues/${id}`} onSave={() => api('PUT', `/api/badminton/venues/${id}`, venue)}>
+      <VenueFields value={venue} onChange={setVenue} />
     </EditForm>
   )
 }

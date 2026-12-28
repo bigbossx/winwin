@@ -1,4 +1,5 @@
 import { fieldClass } from './ui'
+import VenueFields from './VenueFields'
 import { NEW_VENUE, type OutingDraft } from '@/lib/badminton/outing'
 import type { Venue } from '@/lib/badminton/queries'
 
@@ -17,7 +18,7 @@ export default function OutingFields({ value, venues, onChange }: {
         <option value={NEW_VENUE}>+ 新球馆</option>
       </select>
       {value.venueId === NEW_VENUE && (
-        <input type="text" aria-label="新球馆名称" placeholder="球馆名称" value={value.newVenue} onChange={e => onChange({ newVenue: e.target.value })} className={`${fieldClass} col-span-2`} />
+        <div className="col-span-2"><VenueFields value={value.newVenue} onChange={newVenue => onChange({ newVenue })} /></div>
       )}
     </div>
   )

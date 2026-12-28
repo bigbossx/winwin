@@ -1,18 +1,21 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import AttendancePicker from './AttendancePicker'
 import CourtPicker from './CourtPicker'
 import MatchList, { namesOf, type SavedMatch } from './MatchList'
 import MatchTyper from './MatchTyper'
 import OutingFields from './OutingFields'
 import { ErrorText, primaryButton, textLink } from './ui'
+import { useAttendance } from './useAttendance'
 import { useOuting } from './useOuting'
 import { useSave } from './useSave'
 import { api } from '@/lib/client'
-import { courtOf, emptyCourt } from '@/lib/badminton/court'
+import { courtOf, emptyCourt, enter, leave, onCourt } from '@/lib/badminton/court'
 import { formatDay, todayInChina } from '@/lib/badminton/day'
 import type { MatchInput } from '@/lib/badminton/match'
+import { addMissing } from '@/lib/badminton/names'
 import { NEW_VENUE, type OutingDraft } from '@/lib/badminton/outing'
 import type { Venue } from '@/lib/badminton/queries'
 import type { Player } from '@/types'
@@ -33,8 +36,37 @@ export default function MatchRecorder({ players: initialPlayers, venues: initial
   const [saved, setSaved] = useState<SavedMatch[]>([])
   const { error, run } = useSave()
 
-  const addPlayer = (player: Player) => setPlayers(ps => [player, ...ps])
-  const place = draft.venueId === NEW_VENUE ? draft.newVenue || '新球馆' : venues.find(v => v.id === draft.venueId)?.name ?? '没记球馆'
+  const attendance = useAttendance(draft.date)
+  const [ticking, setTicking] = useState(false)
+  const present = players.filter(p => attendance.ids.includes(p.id))
+  const bench = present.length ? present : players // nobody ticked yet: offer everyone
+  // Before anything is ticked, assume whoever is on court came.
+  const ticked = present.length ? present.map(p => p.id) : onCourt(court).filter(id => id !== null)
+
+  // Ask once per day, and only when there are more people than spots.
+  useEffect(() => {
+    if (attendance.ready && !present.length && players.length > 4) setTicking(true)
+  }, [attendance.ready]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  function toggleTicking() {
+    if (ticking && ticked.length) attendance.save(ticked)
+    setTicking(t => !t)
+  }
+
+  function tick(id: string) {
+    const here = ticked.includes(id)
+    attendance.save(here ? ticked.filter(x => x !== id) : [...ticked, id])
+    if (here) setCourt(c => leave(c, [id]))
+  }
+
+  function addPlayers(added: Player[]) {
+    const ids = added.map(p => p.id)
+    setPlayers(ps => addMissing(ps, added))
+    setCourt(c => ids.reduce(enter, c))
+    if (ticking || present.length) attendance.save([...new Set([...ticked, ...ids])])
+  }
+
+  const place = draft.venueId === NEW_VENUE ? draft.newVenue.name || '新球馆' : venues.find(v => v.id === draft.venueId)?.name ?? '没记球馆'
 
   // Saves in order and stops at the first failure; returns how many were saved.
   async function save(matches: MatchInput[]): Promise<number> {
@@ -74,11 +106,16 @@ export default function MatchRecorder({ players: initialPlayers, venues: initial
           </button>
         </h1>
         {editingOuting && <div className="pb-3"><OutingFields value={draft} venues={venues} onChange={change} /></div>}
+        <button type="button" aria-expanded={ticking} onClick={toggleTicking} className="flex items-center gap-2 min-h-11 w-full text-left">
+          <span className="text-base font-bold">{ticking || !present.length ? '来了谁？' : `来了 ${present.length} 人`}</span>
+          <span className="shrink-0 text-sm font-bold underline underline-offset-4">{ticking ? '好了' : present.length ? '改' : '勾一下'}</span>
+        </button>
+        {ticking && <AttendancePicker players={players} ticked={ticked} onTick={tick} onPlayersAdded={addPlayers} />}
       </div>
 
       {typing
-        ? <MatchTyper players={players} onSave={save} />
-        : <CourtPicker players={players} onPlayerAdded={addPlayer} court={court} onCourtChange={setCourt} onScore={async m => (await save([m])) === 1} />}
+        ? <MatchTyper players={players} suggested={bench} onSave={save} />
+        : <CourtPicker players={players} bench={bench} onPlayersAdded={addPlayers} court={court} onCourtChange={setCourt} onScore={async m => (await save([m])) === 1} />}
 
       <ErrorText className="mx-5 mt-4">{error}</ErrorText>
 
