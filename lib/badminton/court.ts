@@ -28,8 +28,25 @@ export function swap(court: Court, x: string, y: string): Court {
   return { a: court.a.map(change), b: court.b.map(change) }
 }
 
-// Sends someone to the first empty spot, near side first.
+// Puts someone on a given spot; whoever stood there takes their old place.
+export function place(court: Court, id: string, side: Side, i: number): Court {
+  const there = court[side][i]
+  const change = (x: string | null) => (x === id ? there : x)
+  const next = { a: court.a.map(change), b: court.b.map(change) }
+  next[side][i] = id
+  return next
+}
+
+// Leaves the spots of these people empty.
+export function leave(court: Court, ids: string[]): Court {
+  const change = (id: string | null) => (id && ids.includes(id) ? null : id)
+  return { a: court.a.map(change), b: court.b.map(change) }
+}
+
+// Sends someone to the first empty spot, near side first; no change when
+// there is none or they are already playing.
 export function enter(court: Court, id: string): Court {
+  if (isFull(court) || onCourt(court).includes(id)) return court
   const side = court.a.includes(null) ? 'a' : 'b'
   const spot = court[side].indexOf(null)
   return { ...court, [side]: court[side].map((x, i) => (i === spot ? id : x)) }

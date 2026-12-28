@@ -1,21 +1,24 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import CourtDrawing, { spot } from './CourtDrawing'
 import { namesOf } from './MatchList'
 import NewPlayerInput from './NewPlayerInput'
 import ScorePad from './ScorePad'
 import { ErrorText, inlineAction, primaryButton } from './ui'
-import { enter, isFull, matchOf, onCourt, otherSide, swap, toggleSize, type Court, type Scores, type Side } from '@/lib/badminton/court'
+import { useDrag, type Target } from './useDrag'
+import { enter, isFull, matchOf, onCourt, otherSide, place, swap, toggleSize, type Court, type Scores, type Side } from '@/lib/badminton/court'
 import { validateMatch, winningScore, type MatchInput } from '@/lib/badminton/match'
 import type { Player } from '@/types'
 
 const NOT_FULL = '场上人还没站满'
 
-// Tap two people to swap them, tap who won, tap the loser's score.
-export default function CourtPicker({ players, onPlayerAdded, court, onCourtChange, onScore, editing }: {
+// Drag someone onto a spot (or tap two people) to swap them, tap who won, tap
+// the loser's score.
+export default function CourtPicker({ players, bench = players, onPlayersAdded, court, onCourtChange, onScore, editing }: {
   players: Player[]
-  onPlayerAdded: (player: Player) => void
+  bench?: Player[] // who can be brought on, when that isn't everyone
+  onPlayersAdded: (players: Player[]) => void
   court: Court
   onCourtChange: (court: Court) => void
   onScore: (match: MatchInput) => Promise<boolean> // resolves true when saved
@@ -26,6 +29,8 @@ export default function CourtPicker({ players, onPlayerAdded, court, onCourtChan
   const [winner, setWinner] = useState<Side | null>(editing ? (editing.a > editing.b ? 'a' : 'b') : null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const courtRef = useRef<HTMLDivElement>(null)
+  const { drag, grip, wasDrag } = useDrag(courtRef, drop)
 
   const names = namesOf(players)
   const full = isFull(court)
@@ -49,10 +54,15 @@ export default function CourtPicker({ players, onPlayerAdded, court, onCourtChan
     setHeld(id)
   }
 
-  function playerAdded(player: Player) {
-    onPlayerAdded(player)
-    if (!full) onCourtChange(enter(court, player.id))
+  function drop(id: string, target: Target) {
+    setError('')
+    setHeld(null)
+    if ('spot' in target) onCourtChange(place(court, id, target.spot[0], target.spot[1]))
+    else if (isPlaying(id)) onCourtChange(swap(court, id, target.bench))
   }
+
+  const isOver = (side: Side, i: number) => !!drag?.over && 'spot' in drag.over && drag.over.spot[0] === side && drag.over.spot[1] === i
+  const isOverBench = (id: string) => !!drag?.over && 'bench' in drag.over && drag.over.bench === id && isPlaying(drag.id)
 
   function pickWinner(side: Side) {
     setError(full ? '' : NOT_FULL)
@@ -80,35 +90,39 @@ export default function CourtPicker({ players, onPlayerAdded, court, onCourtChan
 
   return (
     <>
+      {drag && ( // above the finger, which would cover it
+        <span aria-hidden style={{ left: drag.x, top: drag.y - 48 }}
+          className="fixed z-50 -translate-x-1/2 -translate-y-1/2 pointer-events-none flex items-center min-h-12 px-4 rounded-full bg-ink text-white text-base font-black">{names.get(drag.id)}</span>
+      )}
       <div className="bg-flame">
         <div className="flex items-center justify-between px-5 pb-1">
           <p className="text-sm font-medium" aria-live="polite">
-            {held ? `点一个人，和${names.get(held)}换位置` : full ? '点两个人，互换位置' : '点下面的名字上场'}
+            {held ? `点一个人，和${names.get(held)}换位置` : full ? '拖名字换位置，点两个人也行' : '点下面的名字上场'}
           </p>
           <button type="button" onClick={resize} className={inlineAction}>改成{singles ? '双打' : '单打'}</button>
         </div>
-        <CourtDrawing>
+        <div ref={courtRef}><CourtDrawing>
           {(['b', 'a'] as const).flatMap(side => court[side].map((id, i) => (
-            <span key={`${side}${i}`} className="absolute" style={spot(side, i, court[side].length)}>
+            <span key={`${side}${i}`} data-spot={`${side}${i}`} className="absolute" style={spot(side, i, court[side].length)}>
               {id ? (
-                <button type="button" aria-pressed={held === id} onClick={() => tap(id)}
-                  className={`min-h-12 min-w-16 max-w-28 px-3 rounded-full text-base font-black truncate transition active:scale-95 ${side === 'a' ? 'bg-lemon' : 'bg-white'} ${held === id ? 'outline-4 outline-offset-2 outline-flame' : ''}`}>
+                <button type="button" aria-pressed={held === id} onClick={e => { if (!wasDrag(e)) tap(id) }} {...grip(id)}
+                  className={`touch-none select-none [-webkit-touch-callout:none] min-h-12 min-w-16 max-w-28 px-3 rounded-full text-base font-black truncate transition active:scale-95 ${side === 'a' ? 'bg-lemon' : 'bg-white'} ${held === id || isOver(side, i) ? 'outline-4 outline-offset-2 outline-flame' : ''} ${drag?.id === id ? 'opacity-40' : ''}`}>
                   {names.get(id) ?? '?'}
                 </button>
-              ) : <span className="flex items-center justify-center min-h-12 min-w-16 rounded-full border-2 border-dashed border-white text-white text-sm">空位</span>}
+              ) : <span className={`flex items-center justify-center min-h-12 min-w-16 rounded-full border-2 border-dashed border-white text-white text-sm ${isOver(side, i) ? 'bg-flame' : ''}`}>空位</span>}
             </span>
           )))}
-        </CourtDrawing>
+        </CourtDrawing></div>
       </div>
 
       {/* Out of the way while scoring, so the numbers fit on one phone screen. */}
       {(!winner || editing) && (
         <div className="px-5 pt-4 flex flex-wrap gap-2">
-          {players.filter(p => !isPlaying(p.id)).map(p => (
-            <button key={p.id} type="button" aria-pressed={held === p.id} onClick={() => tap(p.id)}
-              className={`min-h-11 px-4 text-base font-bold transition active:scale-95 ${held === p.id ? 'bg-flame' : 'bg-line'}`}>{p.name}</button>
+          {bench.filter(p => !isPlaying(p.id)).map(p => (
+            <button key={p.id} type="button" data-bench={p.id} aria-pressed={held === p.id} onClick={e => { if (!wasDrag(e)) tap(p.id) }} {...grip(p.id, true)}
+              className={`select-none [-webkit-touch-callout:none] min-h-11 px-4 text-base font-bold transition active:scale-95 ${held === p.id || isOverBench(p.id) ? 'bg-flame' : 'bg-line'} ${drag?.id === p.id ? 'opacity-40' : ''}`}>{p.name}</button>
           ))}
-          <NewPlayerInput onAdded={playerAdded} />
+          <NewPlayerInput players={players} onAdded={onPlayersAdded} />
         </div>
       )}
 

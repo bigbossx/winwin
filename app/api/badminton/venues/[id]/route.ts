@@ -1,5 +1,6 @@
 import { withAuth } from '@/lib/http'
-import { updateVenue, deleteVenue, type VenueInput } from '@/lib/badminton/mutations'
+import { updateVenue, deleteVenue } from '@/lib/badminton/mutations'
+import type { VenueInput } from '@/lib/badminton/venue'
 
 type Ctx = { params: Promise<{ id: string }> }
 

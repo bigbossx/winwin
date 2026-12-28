@@ -3,13 +3,12 @@ import { db } from '@/lib/db'
 import { requireSpace } from '@/lib/spaces'
 import type { Player } from '@/types'
 import type { MatchResult } from './stats'
+import type { VenueInput } from './venue'
 
 // All reads for the badminton pages, always limited to the signed-in space.
 
-export interface Venue {
+export interface Venue extends VenueInput {
   id: string
-  name: string
-  address: string | null
 }
 // One trip to the courts: a date at a venue. Stored in badminton_event.
 export interface Outing {
@@ -30,7 +29,7 @@ export const getPlayers = cache(async (): Promise<Player[]> => {
   return (data ?? []) as Player[]
 })
 
-const VENUE_COLS = 'id, name, address'
+const VENUE_COLS = 'id, name, address, photo_url, meituan_url'
 const OUTING_COLS = `id, date, venue:badminton_venue(${VENUE_COLS})` as const
 
 export async function getVenues(): Promise<Venue[]> {
