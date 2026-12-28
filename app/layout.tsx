@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import './globals.css'
+import './fonts/poker.css'
 import Nav from '@/components/Nav'
 import { currentSpace } from '@/lib/spaces'
 
@@ -15,11 +16,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const space = await currentSpace()
   return (
     <html lang="zh-CN" suppressHydrationWarning>
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600&display=swap" rel="stylesheet" />
-      </head>
       <body className="min-h-screen bg-bg font-mono">
         {space?.kind === 'poker' && <Nav />}
         {/* Badminton pages lay themselves out, edge to edge. */}
