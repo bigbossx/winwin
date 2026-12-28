@@ -1,11 +1,11 @@
 import Link from 'next/link'
+import Avatar from '@/components/badminton/Avatar'
+import DayList from '@/components/badminton/DayList'
 import LogoutButton from '@/components/badminton/LogoutButton'
-import CourtDrawing, { spot } from '@/components/badminton/CourtDrawing'
-import MatchList, { namesOf } from '@/components/badminton/MatchList'
-import Standings from '@/components/badminton/Standings'
-import { primaryButton, Section, textLink } from '@/components/badminton/ui'
-import type { Side } from '@/lib/badminton/court'
-import { formatDay } from '@/lib/badminton/day'
+import Radar from '@/components/badminton/Radar'
+import { Band, Empty, primaryButton, wrap } from '@/components/badminton/ui'
+import { computeAbilities } from '@/lib/badminton/ability'
+import { groupDays } from '@/lib/badminton/days'
 import { computeStats } from '@/lib/badminton/stats'
 import { getOutings, getMatches, getPlayers } from '@/lib/badminton/queries'
 
@@ -13,42 +13,46 @@ export const dynamic = 'force-dynamic'
 
 export default async function BadmintonPage() {
   const [outings, matches, players] = await Promise.all([getOutings(), getMatches(), getPlayers()])
-  const names = namesOf(players)
-  const latest = outings.find(o => matches.some(m => m.event_id === o.id))
-  const latestMatches = matches.filter(m => m.event_id === latest?.id)
-  const last = latestMatches[0]
-  const noted = matches.filter(m => m.note).slice(0, 3)
-
-  const people = (side: Side, ids: (string | null)[]) => {
-    const team = ids.filter(id => id !== null)
-    return team.map((id, i) => (
-      <span key={id} style={spot(side, i, team.length)} className={`absolute px-3 min-w-14 h-11 max-w-28 rounded-full flex items-center justify-center font-black ${side === 'a' ? 'bg-lemon' : 'bg-white'}`}>
-        <span className="truncate">{names.get(id) ?? '?'}</span>
-      </span>
-    ))
-  }
+  const days = groupDays(outings, matches)
+  const top = computeAbilities(players, matches).rated.slice(0, 3)
+  const totals = [[days.length, '天'], [matches.length, '局'], [computeStats(players, matches).length, '人']] as const
 
   return (
     <>
-      <div className="bg-flame pt-4">
-        <div className="px-5">
-          <h1 className="poster text-[60px] leading-none">{last ? `${last.score_a} 比 ${last.score_b}` : '来，记一局'}</h1>
-        </div>
-        <CourtDrawing shuttle={!!last}>
-          {last && <>{people('b', [last.b1, last.b2])}{people('a', [last.a1, last.a2])}</>}
-        </CourtDrawing>
+      <Band className="pt-8 pb-8 lg:py-12 grid items-center gap-8 lg:grid-cols-[1fr_auto]">
+        {matches.length ? (
+          <div>
+            <h1 className="text-base font-bold text-haze">我们一起打了</h1>
+            <p className="flex gap-7 lg:gap-12 mt-1">
+              {totals.map(([n, unit]) => <span key={unit}><span className="poster text-[72px] lg:text-[112px] leading-[.95]">{n}</span><span className="text-lg font-bold"> {unit}</span></span>)}
+            </p>
+          </div>
+        ) : (
+          <div>
+            <h1 className="poster text-[48px] lg:text-[72px] leading-tight">来，记第一局</h1>
+            <Link href="/badminton/record" className={`${primaryButton} mt-5`}>记一局</Link>
+          </div>
+        )}
+        {top.length > 0 && (
+          <Link href="/badminton/players" aria-label="选手榜前三" className="grid grid-cols-3 gap-2 lg:gap-4 lg:w-[480px]">
+            {top.map(({ player, skills, overall }, i) => (
+              <span key={player.id} className={`rounded-2xl p-3 text-ink text-center min-w-0 transition hover:-translate-y-0.5 ${i ? 'bg-white' : 'bg-lemon'}`}>
+                <Radar small skills={skills} className="block w-full max-w-28 mx-auto" />
+                <span className="mt-2 flex items-center justify-center gap-1.5">
+                  <Avatar id={player.id} size="sm" />
+                  <span className="font-black truncate">{player.name}</span>
+                </span>
+                <span className="poster block text-3xl leading-none mt-1">{overall}</span>
+              </span>
+            ))}
+          </Link>
+        )}
+      </Band>
+      <div className={`${wrap} pt-5 lg:pt-8`}>
+        {days.length === 0 && <Empty>打完球来记第一局，这里就有战报了</Empty>}
+        <DayList days={days} players={players} />
       </div>
-      <div className="sticky top-0 z-10"><Link href="/badminton/record" className={primaryButton}>记一局</Link></div>
-
-      {latest && (
-        <Section title={`${formatDay(latest.date)}，${latestMatches.length} 局`} action={<Link href={`/badminton/${latest.id}`} className={textLink}>看这场</Link>}>
-          {latest.venue && <p className="text-sm text-soft -mt-3 mb-3">{latest.venue.name}</p>}
-          <MatchList matches={latestMatches.slice(0, 5)} names={names} />
-        </Section>
-      )}
-      {noted.length > 0 && <Section title="高光时刻"><MatchList matches={noted} names={names} /></Section>}
-      <Section title="排行" action={<Link href="/badminton/players" className={textLink}>全部球友</Link>}><Standings stats={computeStats(players, matches)} /></Section>
-      <div className="px-5 pt-10 text-center"><LogoutButton /></div>
+      <div className="pt-10 text-center"><LogoutButton /></div>
     </>
   )
 }

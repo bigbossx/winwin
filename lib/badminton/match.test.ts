@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { match } from './fixtures'
-import { fromSideOf, validateMatch, winningScore } from './match'
+import { fromSideOf, overtimeScores, targetOf, validateMatch } from './match'
 
 describe('validateMatch', () => {
   const ok = { a1: 'a', a2: 'b', b1: 'c', b2: 'd', score_a: 21, score_b: 19 }
@@ -22,9 +22,17 @@ describe('validateMatch', () => {
   })
 })
 
-describe('winningScore', () => {
-  it.each([[0, 21], [19, 21], [20, 22], [21, 23], [28, 30], [29, 30]])('loser %i -> winner %i', (loser, winner) => {
-    expect(winningScore(loser)).toBe(winner)
+describe('overtimeScores', () => {
+  it('has the deciding point, two clear points, and the cap', () => {
+    expect(overtimeScores(11)).toEqual([[11, 10], [12, 10], [13, 11], [14, 12], [15, 13], [15, 14]])
+    expect(overtimeScores(21)[0]).toEqual([21, 20])
+    expect(overtimeScores(21).slice(-2)).toEqual([[30, 28], [30, 29]])
+  })
+})
+
+describe('targetOf', () => {
+  it.each([[11, 11], [15, 15], [21, 21], [26, 21], [17, 21]])('a game won with %i was to %i', (won, target) => {
+    expect(targetOf(won)).toBe(target)
   })
 })
 

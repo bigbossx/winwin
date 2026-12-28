@@ -4,7 +4,7 @@ import { useState } from 'react'
 import EditForm, { labelClass } from './EditForm'
 import { fieldClass } from './ui'
 import { api } from '@/lib/client'
-import type { Player } from '@/types'
+import type { Player } from '@/lib/badminton/player'
 
 export default function PlayerEditForm({ player }: { player: Player }) {
   const [name, setName] = useState(player.name)

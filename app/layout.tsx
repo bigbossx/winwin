@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import './globals.css'
 import Nav from '@/components/Nav'
-import BadmintonNav from '@/components/badminton/Nav'
 import { currentSpace } from '@/lib/spaces'
 
 export const metadata: Metadata = {
@@ -23,8 +22,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       <body className="min-h-screen bg-bg font-mono">
         {space?.kind === 'poker' && <Nav />}
-        {space?.kind === 'badminton' && <BadmintonNav />}
-        <main className="max-w-4xl mx-auto px-6 py-8">{children}</main>
+        {/* Badminton pages lay themselves out, edge to edge. */}
+        <main className={space?.kind === 'badminton' ? undefined : 'max-w-4xl mx-auto px-6 py-8'}>{children}</main>
       </body>
     </html>
   )

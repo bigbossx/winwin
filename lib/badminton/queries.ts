@@ -1,7 +1,7 @@
 import { cache } from 'react'
 import { db } from '@/lib/db'
 import { requireSpace } from '@/lib/spaces'
-import type { Player } from '@/types'
+import type { Player } from '@/lib/badminton/player'
 import type { MatchResult } from './stats'
 import type { VenueInput } from './venue'
 
@@ -10,7 +10,7 @@ import type { VenueInput } from './venue'
 export interface Venue extends VenueInput {
   id: string
 }
-// One trip to the courts: a date at a venue. Stored in badminton_event.
+// A date at a venue, stored in badminton_event. Pages show whole days (days.ts).
 export interface Outing {
   id: string
   date: string
@@ -25,12 +25,12 @@ export interface Match extends MatchResult {
 // Badminton keeps its own player list, per space, apart from the poker players.
 export const getPlayers = cache(async (): Promise<Player[]> => {
   const space = await requireSpace('badminton')
-  const { data, error } = await db.from('badminton_player').select('id, name, created_at').eq('space', space).is('deleted_at', null).order('name')
+  const { data, error } = await db.from('badminton_player').select('id, name, avatar, created_at').eq('space', space).is('deleted_at', null).order('name')
   if (error) throw new Error(error.message)
   return (data ?? []) as Player[]
 })
 
-const VENUE_COLS = 'id, name, address, photo_url'
+const VENUE_COLS = 'id, name, address, photo_url, location'
 const OUTING_COLS = `id, date, venue:badminton_venue(${VENUE_COLS})` as const
 
 export async function getVenues(): Promise<Venue[]> {
@@ -41,9 +41,11 @@ export async function getVenues(): Promise<Venue[]> {
 }
 
 // Newest first.
-export async function getOutings(): Promise<Outing[]> {
+export async function getOutings(date?: string): Promise<Outing[]> {
   const space = await requireSpace('badminton')
-  const { data, error } = await db.from('badminton_event').select(OUTING_COLS).eq('space', space).is('deleted_at', null)
+  let query = db.from('badminton_event').select(OUTING_COLS).eq('space', space).is('deleted_at', null)
+  if (date) query = query.eq('date', date)
+  const { data, error } = await query
     .order('date', { ascending: false }).order('created_at', { ascending: false })
   if (error) throw new Error(error.message)
   return (data ?? []) as unknown as Outing[]
@@ -77,20 +79,18 @@ export async function getMatch(id: string): Promise<Match | null> {
 const PAGE = 1000
 
 export interface MatchFilter {
-  outingId?: string
+  date?: string
   venueId?: string
-  playerId?: string // must be a known player's id: it goes into the filter text as is
 }
 
 // Newest first.
-export async function getMatches({ outingId, venueId, playerId }: MatchFilter = {}): Promise<Match[]> {
+export async function getMatches({ date, venueId }: MatchFilter = {}): Promise<Match[]> {
   const space = await requireSpace('badminton')
   const all: Match[] = []
   for (let from = 0; ; from += PAGE) {
     let query = selectMatches(space)
-    if (outingId) query = query.eq('event_id', outingId)
+    if (date) query = query.eq('badminton_event.date', date)
     if (venueId) query = query.eq('badminton_event.venue_id', venueId)
-    if (playerId) query = query.or(`a1.eq.${playerId},a2.eq.${playerId},b1.eq.${playerId},b2.eq.${playerId}`)
     const { data, error } = await query.order('created_at', { ascending: false }).order('id').range(from, from + PAGE - 1)
     if (error) throw new Error(error.message)
     const rows = (data ?? []) as unknown as MatchRow[]

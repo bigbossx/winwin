@@ -13,6 +13,9 @@ create table if not exists badminton_player (
   deleted_at  timestamptz
 );
 
+-- For databases created with an earlier version of this file.
+alter table badminton_player add column if not exists avatar text; -- the cartoon character they picked
+
 -- ── venues (where we played) ─────────────────────────────────────
 create table if not exists badminton_venue (
   id          uuid primary key default gen_random_uuid(),
@@ -26,6 +29,7 @@ create table if not exists badminton_venue (
 
 -- For databases created with an earlier version of this file.
 alter table badminton_venue add column if not exists photo_url text;
+alter table badminton_venue add column if not exists location text; -- "longitude,latitude"
 
 -- ── events (one outing: a date at a venue) ───────────────────────
 -- Created automatically when the first match of an outing is recorded.

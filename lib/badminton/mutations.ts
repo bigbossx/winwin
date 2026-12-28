@@ -1,10 +1,12 @@
 import { db } from '@/lib/db'
 import { ApiError } from '@/lib/http'
 import { requireSpace } from '@/lib/spaces'
-import type { Player } from '@/types'
+import type { Player } from '@/lib/badminton/player'
+import { isCharacter } from './characters'
+import { isDate } from './day'
 import { playerIds, validateMatch, type MatchInput } from './match'
 import type { Venue } from './queries'
-import type { VenueInput } from './venue'
+import { isLocation, type VenueInput } from './venue'
 
 // All badminton writes. Input is validated here, not in the API routes.
 
@@ -53,23 +55,32 @@ function cleanMatch(input: MatchInput): MatchInput {
 }
 
 async function cleanOuting(input: OutingInput): Promise<OutingInput> {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date ?? '')) throw new ApiError(400, '请选择日期')
+  if (!isDate(input.date ?? '')) throw new ApiError(400, '请选择日期')
   if (input.venue_id) await requireOwn('badminton_venue', input.venue_id)
   return { date: input.date, venue_id: input.venue_id || null }
 }
 
-// A day at a venue is one outing; the first match recorded for it creates it.
+// Finds where a match of this day belongs, or creates it. A forgotten venue
+// never splits a day: a match without one joins what is there, and the first
+// match that has one fills it in.
 async function findOrCreateOuting(input: OutingInput): Promise<string> {
   const space = await requireSpace('badminton')
   const outing = await cleanOuting(input)
-  let query = db.from('badminton_event').select('id').eq('space', space).eq('date', outing.date).is('deleted_at', null)
-  query = outing.venue_id ? query.eq('venue_id', outing.venue_id) : query.is('venue_id', null)
-  const { data: found, error: findError } = await query.order('created_at').limit(1)
+  const { data, error: findError } = await db.from('badminton_event').select('id, venue_id').eq('space', space).eq('date', outing.date)
+    .is('deleted_at', null).order('created_at', { ascending: false })
   ensure(findError)
-  if (found?.[0]) return found[0].id
-  const { data, error } = await db.from('badminton_event').insert({ space, ...outing }).select('id').single()
+  const sameDay = (data ?? []) as { id: string; venue_id: string | null }[]
+  const found = outing.venue_id ? sameDay.find(o => o.venue_id === outing.venue_id) : sameDay[0]
+  if (found) return found.id
+  const unplaced = sameDay.find(o => !o.venue_id)
+  if (unplaced) {
+    const { error } = await db.from('badminton_event').update({ venue_id: outing.venue_id, updated_at: now() }).eq('id', unplaced.id)
+    ensure(error)
+    return unplaced.id
+  }
+  const { data: created, error } = await db.from('badminton_event').insert({ space, ...outing }).select('id').single()
   ensure(error)
-  return data!.id
+  return created!.id
 }
 
 // Player ids come from the browser: only accept this space's own players.
@@ -90,7 +101,7 @@ function cleanPlayerName(name: string): string {
 export async function createPlayer(name: string): Promise<Player> {
   const space = await requireSpace('badminton')
   const cleanName = cleanPlayerName(name)
-  const { data, error } = await db.from('badminton_player').insert({ space, name: cleanName }).select('id, name, created_at').single()
+  const { data, error } = await db.from('badminton_player').insert({ space, name: cleanName }).select('id, name, avatar, created_at').single()
   ensure(error, '已经有这个球友了')
   return data as Player
 }
@@ -99,6 +110,13 @@ export async function renamePlayer(id: string, name: string): Promise<void> {
   await requireOwn('badminton_player', id)
   const { error } = await db.from('badminton_player').update({ name: cleanPlayerName(name), updated_at: now() }).eq('id', id)
   ensure(error, '已经有这个球友了')
+}
+
+export async function pickCharacter(id: string, avatar: unknown): Promise<void> {
+  await requireOwn('badminton_player', id)
+  if (!isCharacter(avatar)) throw new ApiError(400, '没有这个角色')
+  const { error } = await db.from('badminton_player').update({ avatar, updated_at: now() }).eq('id', id)
+  ensure(error)
 }
 
 export async function deletePlayer(id: string): Promise<void> {
@@ -111,13 +129,13 @@ export async function deletePlayer(id: string): Promise<void> {
   ensure(error)
 }
 
-export async function recordMatch(outing: OutingInput, input: MatchInput): Promise<{ id: string; event_id: string }> {
+export async function recordMatch(outing: OutingInput, input: MatchInput): Promise<{ id: string }> {
   const match = cleanMatch(input) // before creating an outing for it
   await requireOwnPlayers(match)
   const event_id = await findOrCreateOuting(outing)
   const { data, error } = await db.from('badminton_match').insert({ event_id, ...match }).select('id').single()
   ensure(error)
-  return { id: data!.id, event_id }
+  return { id: data!.id }
 }
 
 export async function updateMatch(id: string, input: MatchInput): Promise<void> {
@@ -149,9 +167,11 @@ export async function updateOuting(id: string, input: OutingInput): Promise<void
   ensure(error)
 }
 
-export async function deleteOuting(id: string): Promise<void> {
-  await requireOwn('badminton_event', id)
-  const { error } = await db.from('badminton_event').update({ deleted_at: now() }).eq('id', id)
+// Takes everything played that day with it.
+export async function deleteDay(date: string): Promise<void> {
+  const space = await requireSpace('badminton')
+  if (!isDate(date)) throw new ApiError(404, '这一天不存在')
+  const { error } = await db.from('badminton_event').update({ deleted_at: now() }).eq('space', space).eq('date', date).is('deleted_at', null)
   ensure(error)
 }
 
@@ -159,7 +179,8 @@ function cleanVenue(input: VenueInput): VenueInput {
   const name = input.name?.trim()
   if (!name) throw new ApiError(400, '请填写球馆名称')
   const photo_url = input.photo_url?.startsWith('https://') ? input.photo_url : null
-  return { name, address: input.address?.trim() || null, photo_url }
+  const location = isLocation(input.location) ? input.location : null
+  return { name, address: input.address?.trim() || null, photo_url, location }
 }
 
 export async function createVenue(input: VenueInput): Promise<Venue> {

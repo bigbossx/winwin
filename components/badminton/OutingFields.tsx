@@ -9,17 +9,18 @@ export default function OutingFields({ value, venues, onChange }: {
   venues: Venue[]
   onChange: (patch: Partial<OutingDraft>) => void
 }) {
+  const choice = (id: string, label: string) => (
+    <button key={id} type="button" aria-pressed={value.venueId === id} onClick={() => onChange({ venueId: value.venueId === id ? '' : id })}
+      className={`min-h-11 px-4 rounded-full text-base font-bold transition ${value.venueId === id ? 'bg-cobalt text-white' : 'bg-page hover:bg-line'}`}>{label}</button>
+  )
   return (
-    <div className="grid grid-cols-2 gap-3">
-      <input type="date" aria-label="日期" required value={value.date} onChange={e => onChange({ date: e.target.value })} className={`${fieldClass} min-w-0`} />
-      <select aria-label="在哪打的" value={value.venueId} onChange={e => onChange({ venueId: e.target.value })} className={`${fieldClass} min-w-0`}>
-        <option value="">在哪打的？</option>
-        {venues.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
-        <option value={NEW_VENUE}>+ 新球馆</option>
-      </select>
-      {value.venueId === NEW_VENUE && (
-        <div className="col-span-2"><VenueFields value={value.newVenue} onChange={newVenue => onChange({ newVenue })} /></div>
-      )}
+    <div className="flex flex-col gap-3">
+      <div role="group" aria-label="在哪打的" className="flex flex-wrap gap-2">
+        {venues.map(v => choice(v.id, v.name))}
+        {choice(NEW_VENUE, '+ 新球馆')}
+      </div>
+      {value.venueId === NEW_VENUE && <VenueFields value={value.newVenue} onChange={newVenue => onChange({ newVenue })} />}
+      <input type="date" aria-label="日期" required value={value.date} onChange={e => { if (e.target.value) onChange({ date: e.target.value }) }} className={`${fieldClass} min-w-0`} />
     </div>
   )
 }

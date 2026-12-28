@@ -5,8 +5,8 @@ import { computeStats, type MatchResult } from './stats'
 
 export function tagOf({ score_a, score_b }: MatchInput): string | null {
   const [lost, won] = [score_a, score_b].sort((x, y) => x - y)
-  if (won > 21) return '打到加分才赢'
-  if (won === 21 && lost <= 10) return '大比分赢球'
+  if (won - lost === 1 || won > 21) return '打到最后才赢'
+  if (lost * 2 < won) return '大比分赢球'
   return null
 }
 

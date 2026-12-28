@@ -1,11 +1,11 @@
 'use client'
 
 import { useState } from 'react'
-import { ErrorText } from './ui'
+import { ErrorText, fieldClass } from './ui'
 import { useSave } from './useSave'
 import { api } from '@/lib/client'
 import { splitNames } from '@/lib/badminton/names'
-import type { Player } from '@/types'
+import type { Player } from '@/lib/badminton/player'
 
 // Adds one person, or everyone in a pasted list of names.
 export default function NewPlayerInput({ players, onAdded }: {
@@ -33,7 +33,7 @@ export default function NewPlayerInput({ players, onAdded }: {
     setError('')
   }
 
-  if (text === null) return <button type="button" onClick={() => setText('')} className="min-h-11 px-3 text-base underline underline-offset-4">+ 新球友</button>
+  if (text === null) return <button type="button" onClick={() => setText('')} className="min-h-12 px-4 rounded-full border-2 border-dashed border-cobalt/40 text-base font-bold text-cobalt">+ 新球友</button>
   return (
     <div className="w-full">
       <div className="flex gap-2">
@@ -44,8 +44,8 @@ export default function NewPlayerInput({ players, onAdded }: {
             e.preventDefault()
             if (names.length && !busy) add()
           }}
-          className="flex-1 min-w-0 px-3 py-2 border-2 border-ink bg-white text-base outline-none resize-none" />
-        <button type="button" disabled={busy || !names.length} onClick={add} className="min-h-11 px-4 bg-ink text-white font-bold disabled:opacity-40">
+          className={`flex-1 min-w-0 py-2 resize-none ${fieldClass}`} />
+        <button type="button" disabled={busy || !names.length} onClick={add} className="min-h-11 px-5 rounded-xl bg-cobalt text-white font-bold disabled:opacity-40">
           {busy ? '添加中…' : names.length > 1 ? `添加 ${names.length} 人` : '添加'}
         </button>
         <button type="button" aria-label="取消添加" onClick={close} className="min-h-11 px-2">✕</button>

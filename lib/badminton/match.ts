@@ -25,10 +25,22 @@ export function validateMatch(m: MatchInput): string | null {
   return null
 }
 
-// The winner's score that goes with a loser's score: 21, or two clear points
-// after 20-all, capped at 30.
-export function winningScore(loser: number): number {
-  return loser < 20 ? 21 : Math.min(loser + 2, 30)
+// What a game is played to, and where extra points end.
+export const TARGETS = { 21: 30, 15: 21, 11: 15 } as const
+export type Target = keyof typeof TARGETS
+
+// The most likely target of a finished game.
+export function targetOf(winning: number): Target {
+  return winning === 11 || winning === 15 ? winning : 21
+}
+
+// Winning and losing score of every game that went past one point short of the
+// target: two clear points, or one when the group plays a deciding point.
+export function overtimeScores(target: Target): [number, number][] {
+  const cap = TARGETS[target]
+  const scores: [number, number][] = [[target, target - 1]]
+  for (let won = target + 1; won <= cap; won++) scores.push([won, won - 2])
+  return [...scores, [cap, cap - 1]]
 }
 
 // The same match with the given player's team on the left.

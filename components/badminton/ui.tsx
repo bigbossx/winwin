@@ -2,11 +2,30 @@ import Link from 'next/link'
 
 // Building blocks every badminton page is made of.
 
-export const primaryButton = 'flex items-center justify-center min-h-14 px-6 bg-ink text-white text-lg font-black transition active:scale-[.98] disabled:opacity-40'
-export const quietButton = 'flex items-center justify-center min-h-11 px-4 border-2 border-ink bg-white text-sm font-bold transition active:scale-[.98] disabled:opacity-40'
-export const fieldClass = 'w-full min-h-12 px-3 border-2 border-ink bg-white text-base outline-none focus:border-cobalt'
-export const inlineAction = 'min-h-11 text-sm font-bold underline underline-offset-4'
-export const textLink = 'inline-flex items-center min-h-11 text-sm font-bold underline underline-offset-4'
+export const wrap = 'mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8'
+export const card = 'bg-white rounded-2xl'
+export const primaryButton = 'inline-flex items-center justify-center min-h-13 px-8 rounded-full bg-flame text-ink text-lg font-black transition hover:brightness-110 active:scale-[.98] disabled:opacity-40'
+export const quietButton = 'inline-flex items-center justify-center min-h-11 px-5 rounded-full bg-white ring-1 ring-inset ring-line text-sm font-bold transition hover:bg-line active:scale-[.98] disabled:opacity-40'
+export const fieldClass = 'w-full min-h-12 px-4 rounded-xl border-2 border-line bg-white text-ink text-base outline-none focus:border-cobalt'
+export const inlineAction = 'min-h-11 text-sm font-bold text-cobalt hover:underline underline-offset-4'
+export const textLink = `inline-flex items-center ${inlineAction}`
+
+// Blue like the court, edge to edge, with its lines running off the corner.
+export function Band({ children, className = '' }: { children: React.ReactNode; className?: string }) {
+  return (
+    <header className="relative overflow-hidden bg-cobalt text-white">
+      <svg aria-hidden viewBox="0 0 1340 610" className="absolute -right-40 -top-16 w-[720px] lg:w-[1000px] rotate-[-16deg] fill-none stroke-white opacity-10 lg:opacity-20" strokeWidth="7">
+        <path d="M4 4H1336V606H4ZM4 50H1336M4 560H1336M80 4V606M1260 4V606M472 4V606M868 4V606M4 305H472M868 305H1336" />
+        <path d="M670-30V640" strokeWidth="12" />
+      </svg>
+      <div className={`relative ${wrap} ${className}`}>{children}</div>
+    </header>
+  )
+}
+
+export function BackLink({ href, label }: { href: string; label: string }) {
+  return <Link href={href} className="inline-flex items-center min-h-11 text-sm font-bold text-haze hover:text-white">← {label}</Link>
+}
 
 export function PageHeader({ back, title, sub, children }: {
   back?: { href: string; label: string }
@@ -15,19 +34,21 @@ export function PageHeader({ back, title, sub, children }: {
   children?: React.ReactNode
 }) {
   return (
-    <div className="bg-flame px-5 pt-3 pb-6">
-      {back && <Link href={back.href} className="inline-flex items-center min-h-11 text-sm font-bold">← {back.label}</Link>}
-      <h1 className="poster text-[44px] leading-none break-words">{title}</h1>
-      {sub && <p className="text-base mt-2 break-words">{sub}</p>}
+    <Band className={`${back ? 'pt-2' : 'pt-8 lg:pt-10'} pb-8 lg:pb-10 flex flex-wrap items-end justify-between gap-x-8 gap-y-5`}>
+      <div className="min-w-0">
+        {back && <BackLink {...back} />}
+        <h1 className="poster text-[40px] lg:text-[56px] leading-[1.1] break-words">{title}</h1>
+        {sub && <p className="text-base text-haze mt-2 break-words">{sub}</p>}
+      </div>
       {children}
-    </div>
+    </Band>
   )
 }
 
 export function Section({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="px-5 pt-7">
-      <div className="flex items-center justify-between gap-4 mb-2 min-h-11">
+    <section>
+      <div className="flex items-center justify-between gap-4 mb-1 min-h-11">
         <h2 className="text-xl font-black">{title}</h2>
         {action}
       </div>
@@ -37,7 +58,7 @@ export function Section({ title, action, children }: { title: string; action?: R
 }
 
 export function Empty({ children }: { children: React.ReactNode }) {
-  return <p className="border-2 border-dashed border-line py-10 px-4 text-center text-sm text-soft">{children}</p>
+  return <p className={`${card} py-12 px-4 text-center text-soft`}>{children}</p>
 }
 
 export function ErrorText({ children, className = '' }: { children: string; className?: string }) {
