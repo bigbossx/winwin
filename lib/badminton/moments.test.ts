@@ -5,8 +5,10 @@ const game = (score_a: number, score_b: number, n = 0) => ({ a1: 'a', a2: null, 
 
 describe('tagOf', () => {
   it('marks overtime and one-sided games, whoever won', () => {
-    expect(tagOf(game(22, 24))).toBe('打到加分才赢')
+    expect(tagOf(game(22, 24))).toBe('打到最后才赢')
     expect(tagOf(game(10, 21))).toBe('大比分赢球')
+    expect(tagOf(game(21, 20))).toBe('打到最后才赢')
+    expect(tagOf(game(11, 5))).toBe('大比分赢球')
     expect(tagOf(game(21, 11))).toBeNull()
   })
 })

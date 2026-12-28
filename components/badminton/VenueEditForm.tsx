@@ -11,6 +11,7 @@ export default function VenueEditForm({ venue: { id, ...initial } }: { venue: Ve
   const [venue, setVenue] = useState<VenueInput>(initial)
   return (
     <EditForm doneHref={`/badminton/venues/${id}`} onSave={() => api('PUT', `/api/badminton/venues/${id}`, venue)}>
+      {!venue.location && <p className="text-sm text-soft">在下面重新搜一下球馆并选中，就会有地图和导航</p>}
       <VenueFields value={venue} onChange={setVenue} editing />
     </EditForm>
   )

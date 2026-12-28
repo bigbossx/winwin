@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { ErrorText, primaryButton } from './ui'
+import { card, ErrorText, primaryButton, wrap } from './ui'
 import { useSave } from './useSave'
 
 export const labelClass = 'text-sm font-medium'
@@ -23,10 +23,12 @@ export default function EditForm({ onSave, doneHref, children }: {
   }
 
   return (
-    <form onSubmit={submit} className="p-5 flex flex-col gap-4">
+    <div className={`${wrap} pt-6`}>
+    <form onSubmit={submit} className={`${card} max-w-xl p-5 flex flex-col gap-4`}>
       {children}
       <ErrorText>{error}</ErrorText>
       <button type="submit" disabled={busy} className={primaryButton}>{busy ? '保存中…' : '保存'}</button>
     </form>
+    </div>
   )
 }

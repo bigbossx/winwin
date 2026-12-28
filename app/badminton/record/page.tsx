@@ -6,11 +6,13 @@ import { getOutings, getMatches, getVenues, getPlayers } from '@/lib/badminton/q
 
 export const dynamic = 'force-dynamic'
 
+const RECENT = 100 // games; plenty for a day and for the pairs people play in
+
 export default async function RecordPage() {
   const [outings, matches, venues, players] = await Promise.all([getOutings(), getMatches(), getVenues(), getPlayers()])
   // Most people keep going to the same hall, so start from the last one.
   return (
-    <MatchRecorder back={{ href: '/badminton', label: '首页' }} players={byFrequency(players, matches)} venues={venues} last={matches[0]}
-      outing={draftOf(todayInChina(), outings[0]?.venue)} />
+    <MatchRecorder back="/badminton" players={byFrequency(players, matches)} venues={venues} earlier={matches.slice(0, RECENT)}
+      outing={draftOf(todayInChina(), outings.find(o => o.venue)?.venue)} />
   )
 }

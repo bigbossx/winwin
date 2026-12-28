@@ -28,19 +28,13 @@ export function swap(court: Court, x: string, y: string): Court {
   return { a: court.a.map(change), b: court.b.map(change) }
 }
 
-// Puts someone on a given spot; whoever stood there takes their old place.
-export function place(court: Court, id: string, side: Side, i: number): Court {
-  const there = court[side][i]
-  const change = (x: string | null) => (x === id ? there : x)
-  const next = { a: court.a.map(change), b: court.b.map(change) }
-  next[side][i] = id
-  return next
-}
-
-// Leaves the spots of these people empty.
-export function leave(court: Court, ids: string[]): Court {
-  const change = (id: string | null) => (id && ids.includes(id) ? null : id)
-  return { a: court.a.map(change), b: court.b.map(change) }
+// Brings on a whole pair for one side. If one of them stood on the other side,
+// whoever makes way for them goes there instead.
+export function bringOn(court: Court, side: Side, pair: [string, string]): Court {
+  const other = otherSide(side)
+  const makingWay = court[side].filter(id => id && !pair.includes(id))
+  const rest = court[other].map(id => (id && pair.includes(id) ? makingWay.shift() ?? null : id))
+  return { ...court, [side]: [...pair], [other]: rest }
 }
 
 // Sends someone to the first empty spot, near side first; no change when

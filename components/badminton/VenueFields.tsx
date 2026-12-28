@@ -19,12 +19,12 @@ export default function VenueFields({ value, onChange, editing = false }: {
 
   function type(name: string) {
     // For a new venue, another name means another place.
-    onChange(editing ? { ...value, name } : { name, address: null, photo_url: null })
+    onChange(editing ? { ...value, name } : { name, address: null, photo_url: null, location: null })
     setQuery(name)
   }
 
-  function pick({ name, address, photo_url }: Place) {
-    onChange({ name, address, photo_url })
+  function pick({ name, address, photo_url, location }: Place) {
+    onChange({ name, address, photo_url, location })
     setQuery('')
   }
 
@@ -34,10 +34,10 @@ export default function VenueFields({ value, onChange, editing = false }: {
         <input type="text" aria-label="球馆名称" placeholder="搜球馆名称" autoComplete="off" value={value.name} onChange={e => type(e.target.value)}
           onCompositionStart={() => setComposing(true)} onCompositionEnd={() => setComposing(false)} className={fieldClass} />
         {query && found && (
-          <div className="border-2 border-t-0 border-ink bg-white max-h-80 overflow-y-auto">
+          <div className="mt-1 rounded-xl border-2 border-line bg-white max-h-80 overflow-y-auto">
             {found.places.map(place => (
-              <button key={place.id} type="button" onClick={() => pick(place)} className="flex items-center gap-3 w-full p-2 text-left border-b border-line">
-                <VenuePhoto url={place.photo_url} className="size-14" />
+              <button key={place.id} type="button" onClick={() => pick(place)} className="flex items-center gap-3 w-full p-2 text-left border-b border-line last:border-0 hover:bg-page">
+                <VenuePhoto url={place.photo_url} className="size-14 rounded-lg" />
                 <span className="min-w-0">
                   <span className="block font-bold break-words">{place.name}</span>
                   <span className="block text-sm text-soft break-words">{place.address}</span>
@@ -48,7 +48,7 @@ export default function VenueFields({ value, onChange, editing = false }: {
           </div>
         )}
       </div>
-      <VenuePhoto url={value.photo_url} className="w-full h-32" />
+      <VenuePhoto url={value.photo_url} className="w-full h-32 rounded-xl" />
       {editing
         ? <input type="text" aria-label="球馆地址" placeholder="地址（可不填）" value={value.address ?? ''} onChange={e => onChange({ ...value, address: e.target.value })} className={fieldClass} />
         : value.address && <p className="text-sm font-bold break-words">{value.address}</p>}
